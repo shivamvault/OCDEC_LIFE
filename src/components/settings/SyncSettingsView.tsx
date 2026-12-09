@@ -1,0 +1,221 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { AlertTriangle, Cloud, Download, RefreshCw, Upload, User } from 'lucide-react';
+import { useState } from 'react';
+import { db } from '../../db/database';
+import {
+  exportAllData,
+  resolveSyncConflict,
+  restoreAllData,
+  runCloudSync,
+  type OcdecBackupPayload,
+} from '../../services/syncEngine';
+import { useAppStore } from '../../store/useAppStore';
+
+export function SyncSettingsView() {
+  const { showToast } = useAppStore();
+  const settings = useLiveQuery(() => db.settings.get('default-settings'), []);
+  const conflicts = useLiveQuery(() => db.syncConflicts.toArray(), []) ?? [];
+  const [syncing, setSyncing] = useState(false);
+
+  const handleUpdateMode = async (mode: 'local-only' | 'simulated-cloud' | 'custom-endpoint') => {
+    if (!settings) return;
+    await db.settings.put({ ...settings, cloudSyncMode: mode });
+    showToast(`Sync mode set to ${mode}`);
+  };
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await runCloudSync(db);
+      showToast(`Synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Sync failed');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleExportBackup = async () => {
+    const payload = await exportAllData(db, settings?.userId ?? 'shivam-local');
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ocdec-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Full JSON backup downloaded');
+  };
+
+  const handleRestoreBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result ?? '')) as OcdecBackupPayload;
+        await restoreAllData(db, parsed);
+        showToast('Backup restored successfully');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Invalid backup file');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+      <div>
+        <h1 className="font-serif-display text-3xl text-[#1C1917]">Sync, Backup &amp; Profile</h1>
+        <p className="text-xs text-[#8A8279] mt-0.5">
+          Local-first IndexedDB storage, cloud sync with conflict resolution, and full JSON backup/restore
+        </p>
+      </div>
+
+      {/* Profile (Extensible Multi-User) */}
+      <section className="bg-white border border-[#E6E0D6] rounded-2xl p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-[#1C1917] flex items-center gap-2">
+          <User className="w-4 h-4 text-[#B85D38]" />
+          Workspace Profile
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label className="block text-[11px] text-[#8A8279] mb-1">Display Name</label>
+            <input
+              value={settings?.userName ?? 'Shivam'}
+              onChange={(e) => settings && db.settings.put({ ...settings, userName: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E0D6]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-[#8A8279] mb-1">Account ID (Multi-user Ready)</label>
+            <input
+              disabled
+              value={settings?.userId ?? 'shivam-local'}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] font-mono-num text-[#8A8279]"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Cloud Sync */}
+      <section className="bg-white border border-[#E6E0D6] rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#1C1917] flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-[#4A7856]" />
+              Cloud Synchronization
+            </h2>
+            <p className="text-[11px] text-[#8A8279] mt-0.5">
+              Last synced: {settings?.lastSyncedAt ? settings.lastSyncedAt.slice(0, 19).replace('T', ' ') : 'Never'}
+            </p>
+          </div>
+          <button
+            onClick={handleSyncNow}
+            disabled={syncing}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C1917] text-white text-xs font-medium hover:bg-[#322E2A] disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Syncing...' : 'Sync Now'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'local-only', label: 'Local-Only (Offline)' },
+              { id: 'simulated-cloud', label: 'Simulated Cloud Snapshot' },
+              { id: 'custom-endpoint', label: 'Custom REST Sync Endpoint' },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.id}
+              onClick={() => handleUpdateMode(m.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs border ${
+                settings?.cloudSyncMode === m.id
+                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                  : 'bg-[#FAF8F5] text-[#57534E] border-[#E6E0D6]'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        {settings?.cloudSyncMode === 'custom-endpoint' && (
+          <input
+            value={settings.cloudSyncEndpoint}
+            onChange={(e) => db.settings.put({ ...settings, cloudSyncEndpoint: e.target.value })}
+            placeholder="https://your-sync-server.example.com/ocdec/sync"
+            className="w-full px-3 py-2 rounded-xl border border-[#E6E0D6] text-xs font-mono-num"
+          />
+        )}
+      </section>
+
+      {/* Conflict Resolution */}
+      {conflicts.length > 0 && (
+        <section className="bg-[#B85D38]/5 border border-[#B85D38]/30 rounded-2xl p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-[#8E4725] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" />
+            Sync Conflicts Detected ({conflicts.length})
+          </h2>
+          {conflicts.map((c) => (
+            <div key={c.id} className="bg-white border border-[#E6E0D6] rounded-xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-[#1C1917]">
+                Table: {c.table} · ID: <span className="font-mono-num">{c.recordId}</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+                <pre className="p-2.5 rounded-lg bg-[#FAF8F5] overflow-x-auto max-h-36">
+                  {JSON.stringify(c.localRecord, null, 2)}
+                </pre>
+                <pre className="p-2.5 rounded-lg bg-[#FAF8F5] overflow-x-auto max-h-36">
+                  {JSON.stringify(c.remoteRecord, null, 2)}
+                </pre>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => resolveSyncConflict(db, c.id, 'keep-local')}
+                  className="px-3 py-1.5 rounded-lg bg-[#1C1917] text-white text-xs"
+                >
+                  Keep Local
+                </button>
+                <button
+                  onClick={() => resolveSyncConflict(db, c.id, 'keep-remote')}
+                  className="px-3 py-1.5 rounded-lg border border-[#E6E0D6] text-xs"
+                >
+                  Keep Remote
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* Full Backup & Restore */}
+      <section className="bg-white border border-[#E6E0D6] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-semibold text-[#1C1917]">Complete Data Export &amp; Restore</h2>
+          <p className="text-xs text-[#8A8279] mt-0.5">
+            Download all Life Map nodes, tasks, goals, habits, notes, and settings as JSON.
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={handleExportBackup}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C1917] text-white text-xs font-medium hover:bg-[#322E2A]"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export JSON Backup
+          </button>
+
+          <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E6E0D6] text-xs font-medium text-[#57534E] hover:bg-[#FAF8F5]">
+            <Upload className="w-3.5 h-3.5" />
+            Restore Backup
+            <input type="file" accept=".json" className="hidden" onChange={handleRestoreBackup} />
+          </label>
+        </div>
+      </section>
+    </div>
+  );
+}

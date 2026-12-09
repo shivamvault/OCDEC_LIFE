@@ -1,0 +1,203 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@layer base {
+  :root {
+    --bg-canvas: #FAF8F5;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F3EFE9;
+    --bg-muted: #EAE4DC;
+    --border-subtle: #E6E0D6;
+    --border-strong: #D2C9BC;
+    --text-primary: #1C1917;
+    --text-secondary: #57534E;
+    --text-muted: #8A8279;
+    --accent-primary: #B85D38;
+    --accent-sage: #4A7856;
+    --accent-slate: #43647D;
+    --accent-ochre: #B58333;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    letter-spacing: -0.005em;
+  }
+
+  .font-serif-display {
+    font-family: 'Instrument Serif', Georgia, serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* Smooth Editorial Motion */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-view-enter {
+  animation: viewEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-pop {
+  animation: modalPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-toast-in {
+  animation: toastSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile Card Elevation */
+.card-surface {
+  background-color: #FFFFFF;
+  border: 1px solid #E6E0D6;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.03), 0 4px 16px -4px rgba(28, 25, 23, 0.03);
+  transition: border-color 180ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-interactive:hover {
+  border-color: #D2C9BC;
+  box-shadow: 0 4px 18px -4px rgba(28, 25, 23, 0.08);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-view-enter,
+  .animate-modal-pop,
+  .animate-drawer-in,
+  .animate-toast-in {
+    animation: none;
+  }
+  .card-interactive:hover {
+    transform: none;
+  }
+}
+
+/* Custom scrollbar for warm minimal feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D6CFC5;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8AFA2;
+}
+
+/* React Flow warm neutral overrides + smooth non-drag node glide */
+.react-flow__node {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.react-flow__node.dragging {
+  transition: none !important;
+}
+
+.react-flow__edge-path {
+  transition: stroke 180ms ease, stroke-width 180ms ease;
+}
+
+.react-flow__controls {
+  z-index: 20 !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.09) !important;
+  border: 1px solid #E6E0D6 !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(8px);
+}
+
+.react-flow__controls-button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  background: transparent !important;
+  border-bottom: 1px solid #F3EFE9 !important;
+  color: #1C1917 !important;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.react-flow__controls-button svg {
+  width: 14px !important;
+  height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
+  fill: currentColor !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #F5F2EC !important;
+  color: #B85D38 !important;
+}
+
+.react-flow__minimap {
+  border: 1px solid #E6E0D6 !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.07) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+}
