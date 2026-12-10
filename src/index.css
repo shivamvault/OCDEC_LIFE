@@ -46,6 +46,7 @@
     opacity: 0;
     transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -57,6 +58,7 @@
     opacity: 0;
     transform: scale(0.97) translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -68,6 +70,7 @@
     opacity: 0;
     transform: translateX(24px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -79,6 +82,7 @@
     opacity: 0;
     transform: translateY(10px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -116,12 +120,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-view-enter,
   .animate-modal-pop,
   .animate-drawer-in,
   .animate-toast-in {
     animation: none;
   }
+
   .card-interactive:hover {
     transform: none;
   }
@@ -202,87 +208,93 @@
   background: rgba(255, 255, 255, 0.92) !important;
 }
 
-/* Warm Forest-Obsidian Dark Mode Theme */
+/* Warm Atmospheric Dark Mode Theme */
 html.dark {
   color-scheme: dark;
 }
 
 html.dark body,
 html.dark .bg-\[\#FAF8F5\] {
-  background-color: #0C100E !important;
-  color: #F4F5F4;
+  background-color: #0E1110 !important;
+  color: #FAF8F5;
 }
 
 html.dark .bg-\[\#F5F2EC\] {
-  background-color: #101513 !important;
+  background-color: #131615 !important;
 }
 
-html.dark .bg-\[\#F3EFE9\] {
-  background-color: #18201C !important;
+html.dark .bg-\[\#F3EFE9\],
+html.dark .bg-\[\#F7F4EE\]\/70 {
+  background-color: #1C201E !important;
 }
 
 html.dark .bg-white,
 html.dark .bg-\[\#FFFFFF\],
 html.dark .card-surface {
-  background-color: #141A17 !important;
+  background-color: #161918 !important;
 }
 
 html.dark .bg-white\/95,
 html.dark .bg-white\/90,
 html.dark .bg-white\/88,
 html.dark .bg-white\/85 {
-  background-color: rgba(20, 26, 23, 0.92) !important;
+  background-color: rgba(22, 25, 24, 0.92) !important;
 }
 
 html.dark .border-\[\#E6E0D6\],
 html.dark .border-\[\#EAE4DC\],
+html.dark .border-\[\#EAE4DC\]\/70,
+html.dark .border-\[\#EAE4DC\]\/80,
+html.dark .border-\[\#E6E0D6\]\/80,
 html.dark .border-\[\#F0ECE4\] {
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-html.dark .divide-\[\#F0ECE4\] > :not(:last-child) {
-  border-color: rgba(255, 255, 255, 0.06) !important;
+html.dark .divide-\[\#F0ECE4\]> :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.07) !important;
 }
 
 html.dark .text-\[\#1C1917\] {
-  color: #F2F4F2 !important;
+  color: #F5F2EC !important;
 }
 
 html.dark .text-\[\#57534E\] {
-  color: #B4BDB7 !important;
+  color: #B8B2A8 !important;
 }
 
 html.dark .text-\[\#8A8279\] {
-  color: #7E8A83 !important;
+  color: #8E8980 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
+html.dark select option {
+  background-color: #161918;
+  color: #F5F2EC;
 }
 
 html.dark .hover\:bg-\[\#FAF8F5\]:hover,
 html.dark .hover\:bg-\[\#F5F2EC\]:hover,
 html.dark .hover\:bg-\[\#EAE4DC\]\/60:hover,
 html.dark .hover\:bg-\[\#EAE4DC\]\/70:hover {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-}
-
-html.dark .myday-header-glow {
-  background: radial-gradient(ellipse 80% 100% at 50% 0%, rgba(56, 118, 78, 0.22), rgba(12, 16, 14, 0) 75%);
-}
-
-html.dark .sidebar-nav-active {
-  background: linear-gradient(90deg, rgba(62, 123, 82, 0.32) 0%, rgba(62, 123, 82, 0.06) 100%) !important;
-  border-color: rgba(95, 154, 110, 0.35) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 html.dark .react-flow__controls {
-  background: rgba(20, 26, 23, 0.95) !important;
+  background: rgba(22, 25, 24, 0.94) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 html.dark .react-flow__controls-button {
-  color: #F2F4F2 !important;
+  color: #FAF8F5 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html.dark .react-flow__minimap {
-  background: rgba(20, 26, 23, 0.92) !important;
+  background: rgba(22, 25, 24, 0.92) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
