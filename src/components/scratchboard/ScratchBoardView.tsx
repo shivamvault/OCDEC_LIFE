@@ -522,6 +522,7 @@ function ScratchBoardCanvas() {
         onNodesChange={onNodesChange}
         onNodeDragStop={onNodeDragStop}
         onConnect={onConnect}
+        onPaneClick={() => setLibraryOpen(false)}
         onEdgeClick={(_, edge) => {
           const found = edges.find((e) => e.id === edge.id);
           if (found) setEditingEdge({ ...found });
@@ -562,8 +563,14 @@ function ScratchBoardCanvas() {
 
       {/* Customize Node Modal */}
       {editingNode && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingNode(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1C1917]">Customize Tile</h3>
               <button onClick={() => setEditingNode(null)} className="p-1 rounded-lg text-[#8A8279] hover:bg-[#F5F2EC]">
@@ -669,8 +676,14 @@ function ScratchBoardCanvas() {
 
       {/* Customize Edge Modal */}
       {editingEdge && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingEdge(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1C1917]">Edit Link</h3>
               <button onClick={() => setEditingEdge(null)} className="p-1 rounded-lg text-[#8A8279] hover:bg-[#F5F2EC]">
@@ -776,8 +789,15 @@ function ScratchBoardCanvas() {
 
       {/* Save Snapshot Modal */}
       {saveModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <form onSubmit={handleSaveSnapshot} className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setSaveModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSaveSnapshot}
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1C1917]">Save Temporary Map Snapshot</h3>
               <button type="button" onClick={() => setSaveModalOpen(false)} className="p-1 rounded-lg text-[#8A8279] hover:bg-[#F5F2EC]">

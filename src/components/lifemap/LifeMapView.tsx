@@ -795,9 +795,13 @@ function LifeMapCanvas() {
 
       {/* Add Subcategory Modal */}
       {addingParent && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setAddingParent(null)}
+        >
           <form
             onSubmit={handleCreateChild}
+            onClick={(e) => e.stopPropagation()}
             className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
@@ -859,9 +863,13 @@ function LifeMapCanvas() {
 
       {/* Quick Add Task to Node Modal */}
       {addingTaskNode && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setAddingTaskNode(null)}
+        >
           <form
             onSubmit={handleCreateTaskForNode}
+            onClick={(e) => e.stopPropagation()}
             className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
@@ -922,9 +930,13 @@ function LifeMapCanvas() {
 
       {/* Customize Node Modal */}
       {editingNode && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingNode(null)}
+        >
           <form
             onSubmit={handleSaveCustomNode}
+            onClick={(e) => e.stopPropagation()}
             className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
@@ -1042,8 +1054,14 @@ function LifeMapCanvas() {
 
       {/* Customize Connection Modal */}
       {editingEdge && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingEdge(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1C1917]">Customize Connection</h3>
               <button

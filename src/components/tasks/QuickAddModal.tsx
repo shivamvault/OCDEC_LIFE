@@ -50,9 +50,13 @@ export function QuickAddModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-start justify-center pt-20 p-4">
+    <div
+      className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-start justify-center pt-20 p-4"
+      onClick={() => setQuickAddOpen(false)}
+    >
       <form
         onSubmit={handleSubmit}
+        onClick={(e) => e.stopPropagation()}
         className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4"
       >
         <div className="flex items-center justify-between">

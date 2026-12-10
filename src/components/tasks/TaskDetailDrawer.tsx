@@ -131,8 +131,14 @@ export function TaskDetailDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/20 backdrop-blur-[2px] flex justify-end">
-      <div className="animate-drawer-in relative w-full max-w-xl bg-white h-full border-l border-[#E6E0D6] shadow-2xl flex flex-col">
+    <div
+      className="fixed inset-0 z-50 bg-black/20 backdrop-blur-[2px] flex justify-end"
+      onClick={() => openTaskDetail(null)}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-drawer-in relative w-full max-w-xl bg-white h-full border-l border-[#E6E0D6] shadow-2xl flex flex-col"
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#E6E0D6] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

@@ -733,9 +733,13 @@ export function TaskManagerView() {
 
       {/* Schedule Task Modal */}
       {slotAddOpen && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setSlotAddOpen(false)}
+        >
           <form
             onSubmit={handleCreateSlotTask}
+            onClick={(e) => e.stopPropagation()}
             className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4"
           >
             <div className="flex items-center justify-between">

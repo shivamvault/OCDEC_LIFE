@@ -946,9 +946,13 @@ export function MyDayTimeline({ tasks, events, catMap, todayStr }: MyDayTimeline
 
       {/* Create Event / Task Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setCreateOpen(false)}
+        >
           <form
             onSubmit={handleCreateSubmit}
+            onClick={(e) => e.stopPropagation()}
             className="animate-modal-pop bg-white text-[#1C1917] border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
@@ -1072,8 +1076,14 @@ export function MyDayTimeline({ tasks, events, catMap, todayStr }: MyDayTimeline
 
       {/* Event Detail / Edit / Delete Modal */}
       {editingEvent && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="animate-modal-pop bg-white text-[#1C1917] border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingEvent(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop bg-white text-[#1C1917] border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#57534E]">
                 <CalendarIcon className="w-4 h-4 text-[#43647D]" />

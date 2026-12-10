@@ -662,9 +662,13 @@ export function GoalsVisionView() {
 
       {/* Create / Edit Goal & Vision Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setModalOpen(false)}
+        >
           <form
             onSubmit={handleSaveModal}
+            onClick={(e) => e.stopPropagation()}
             className="animate-modal-pop bg-white border border-[#E6E0D6] rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
