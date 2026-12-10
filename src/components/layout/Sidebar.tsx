@@ -243,11 +243,15 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`h-screen sticky top-0 flex flex-col bg-[#F5F2EC] border-r border-[#E6E0D6] transition-all duration-200 select-none ${sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
+      className={`h-screen sticky top-0 flex flex-col bg-[#F5F2EC] border-r border-[#E6E0D6] transition-all duration-200 select-none ${sidebarCollapsed ? 'w-[76px]' : 'w-[248px]'
         }`}
     >
       {/* Minimal Brand Header (Click OCDEC - LIFE to go Home) */}
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#E6E0D6]/80">
+      <div
+        className={`flex items-center border-b border-[#E6E0D6]/80 ${
+          sidebarCollapsed ? 'justify-center px-2 py-3 gap-1' : 'justify-between px-4 py-3.5'
+        }`}
+      >
         {!sidebarCollapsed && (
           <button
             onClick={() => navigate('my-day')}
@@ -262,7 +266,7 @@ export function Sidebar() {
             </span>
           </button>
         )}
-        <div className="flex items-center gap-1 ml-auto">
+        <div className={`flex items-center gap-1 ${sidebarCollapsed ? '' : 'ml-auto'}`}>
           <button
             type="button"
             onClick={() => setNotificationDrawerOpen(true)}
@@ -270,7 +274,7 @@ export function Sidebar() {
             title="Notifications"
             className="relative p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917] transition-colors"
           >
-            <Bell className="w-4 h-4" />
+            <Bell className="w-[18px] h-[18px]" />
             {notifCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#B85D38] text-white text-[9px] font-semibold flex items-center justify-center">
                 {notifCount > 9 ? '9+' : notifCount}
@@ -284,7 +288,7 @@ export function Sidebar() {
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917] transition-colors"
           >
-            {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {sidebarCollapsed ? <ChevronRight className="w-[18px] h-[18px]" /> : <ChevronLeft className="w-[18px] h-[18px]" />}
           </button>
         </div>
       </div>
@@ -313,7 +317,7 @@ export function Sidebar() {
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#4A7856] dark:bg-[#52B788]" />
               )}
               <Icon
-                className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#4A7856] dark:text-[#52B788]' : 'opacity-80'
+                className={`shrink-0 ${sidebarCollapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]'} ${isActive ? 'text-[#4A7856] dark:text-[#52B788]' : 'opacity-85'
                   }`}
               />
               {!sidebarCollapsed && (
@@ -411,7 +415,7 @@ export function Sidebar() {
                   >
                     <IconRenderer
                       name={cat.icon}
-                      className="w-3.5 h-3.5 shrink-0"
+                      className="w-4 h-4 shrink-0"
                       style={{ color: cat.color }}
                     />
                     <span className="truncate flex-1">{cat.title}</span>
@@ -439,7 +443,30 @@ export function Sidebar() {
           </div>
         </div>
       ) : (
-        <div className="flex-1" />
+        <div className="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-2 border-t border-[#E6E0D6]/70 mt-1 space-y-1">
+          {categories?.map((cat) => {
+            const isSelected = activeView === 'category' && activeNodeId === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => navigate('category', cat.id)}
+                title={cat.title}
+                aria-label={cat.title}
+                className={`w-full flex items-center justify-center p-2 rounded-xl transition-colors ${
+                  isSelected
+                    ? 'bg-[#FFFFFF] dark:bg-white/10 border border-[#E6E0D6] dark:border-white/15 shadow-2xs'
+                    : 'hover:bg-[#EAE4DC]/60 border border-transparent'
+                }`}
+              >
+                <IconRenderer
+                  name={cat.icon}
+                  className="w-[18px] h-[18px] shrink-0"
+                  style={{ color: cat.color }}
+                />
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {/* Bottom-Left Active Timer + User Profile Dock */}
