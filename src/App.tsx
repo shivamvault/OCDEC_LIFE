@@ -24,6 +24,7 @@ import { useAppStore } from './store/useAppStore';
 
 export function App() {
   const [ready, setReady] = useState(false);
+  const [splashVisible, setSplashVisible] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
   const {
     activeView,
@@ -42,12 +43,16 @@ export function App() {
   const notifiedTasks = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    ensureSeeded(db)
-      .then(() => setReady(true))
-      .catch((err) => {
+    const minSplash = new Promise<void>((res) => setTimeout(res, 780));
+    Promise.all([
+      ensureSeeded(db).catch((err) => {
         setInitError(err instanceof Error ? err.message : 'Failed to initialize local database');
-        setReady(true);
-      });
+      }),
+      minSplash,
+    ]).then(() => {
+      setReady(true);
+      setTimeout(() => setSplashVisible(false), 260);
+    });
   }, []);
 
   // Due-task browser notification scheduler
@@ -118,14 +123,16 @@ export function App() {
         return;
       }
 
-      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'Backspace')) {
+      if ((e.altKey && (e.key === 'ArrowLeft' || e.key === 'Backspace')) || ((e.metaKey || e.ctrlKey) && e.key === '[')) {
         e.preventDefault();
+        e.stopPropagation();
         goBack();
         return;
       }
 
-      if (e.altKey && e.key === 'ArrowRight') {
+      if ((e.altKey && e.key === 'ArrowRight') || ((e.metaKey || e.ctrlKey) && e.key === ']')) {
         e.preventDefault();
+        e.stopPropagation();
         goForward();
         return;
       }
@@ -177,6 +184,7 @@ export function App() {
         if (key === 'd' || key === 'y') navigate('my-day');
         if (key === 'c') navigate('calendar');
         if (key === 'g') navigate('goals');
+        if (key === 'f') navigate('focus');
         if (key === 'h') navigate('habits');
         if (key === 'i') navigate('integrations');
         if (key === 's') navigate('settings');
@@ -184,16 +192,23 @@ export function App() {
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [goBack, goForward, navigate, openTaskDetail, setCommandPaletteOpen, setFocusModalOpen, setQuickAddOpen, showToast]);
 
   if (!ready) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
-        <div className="text-center space-y-2">
-          <div className="w-3 h-3 rounded-full bg-[#B85D38] mx-auto animate-pulse" />
-          <p className="text-xs font-medium text-[#57534E]">Initializing Shivam&apos;s OCDEC...</p>
+      <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#0B110F] flex items-center justify-center">
+        <div className="animate-splash-reveal text-center space-y-4 w-56">
+          <div className="flex items-center justify-center gap-2.5">
+            <span className="w-3 h-3 rounded-full bg-[#B85D38] dark:bg-[#E2A26E] animate-pulse" />
+            <span className="font-semibold tracking-[0.18em] text-sm text-[#1C1917] dark:text-[#F5F3EF]">
+              OCDEC - LIFE
+            </span>
+          </div>
+          <div className="h-[2px] w-full rounded-full bg-[#E6E0D6] dark:bg-white/10 overflow-hidden">
+            <div className="animate-splash-line h-full w-full bg-[#B85D38] dark:bg-[#E2A26E] rounded-full" />
+          </div>
         </div>
       </div>
     );
@@ -259,7 +274,8 @@ export function App() {
             activeView === 'life-map' ||
             activeView === 'scratch-board' ||
             activeView === 'my-day' ||
-            activeView === 'calendar'
+            activeView === 'calendar' ||
+            activeView === 'focus'
               ? 'overflow-hidden'
               : 'overflow-y-auto'
           }`}
@@ -270,6 +286,7 @@ export function App() {
           {activeView === 'calendar' && <CalendarView />}
           {activeView === 'tasks' && <TaskManagerView />}
           {activeView === 'goals' && <GoalsVisionView />}
+          {activeView === 'focus' && <FocusModeModal embedded />}
           {activeView === 'habits' && <HabitsView />}
           {activeView === 'analytics' && <AnalyticsView />}
           {activeView === 'integrations' && <IntegrationsView />}
@@ -281,8 +298,15 @@ export function App() {
 
       <QuickAddModal />
       <CommandPalette />
-      <FocusModeModal />
+      {activeView !== 'focus' && <FocusModeModal />}
       <TaskDetailDrawer />
+
+      {splashVisible && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 bg-[#FAF8F5] dark:bg-[#0B110F] flex items-center justify-center transition-opacity duration-300 opacity-0"
+        />
+      )}
 
       {initError && (
         <div

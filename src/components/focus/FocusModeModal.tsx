@@ -134,8 +134,8 @@ function playCompletionChime() {
   }
 }
 
-export function FocusModeModal() {
-  const { focusModalOpen, setFocusModalOpen, showToast } = useAppStore();
+export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
+  const { activeView, focusModalOpen, setFocusModalOpen, navigate, showToast } = useAppStore();
   const tasks =
     useLiveQuery(() => db.tasks.filter((t) => !t.deletedAt && t.status !== 'done').toArray(), []) ??
     [];
@@ -268,7 +268,9 @@ export function FocusModeModal() {
     if (taskEl) taskEl.textContent = selectedTask?.title ?? (mode === 'focus' ? 'Deep Focus' : 'Break');
   }, [pipWindow, secondsLeft, totalSeconds, running, selectedTask?.title, mode]);
 
-  if (!focusModalOpen) return null;
+  const isMainView = embedded && activeView === 'focus';
+  const showFloating = layoutMode === 'floating';
+  if (!isMainView && !focusModalOpen && !showFloating) return null;
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
@@ -378,6 +380,7 @@ export function FocusModeModal() {
         });
         setPipWindow(win);
         setLayoutMode('floating');
+        if (isMainView) navigate('my-day');
         showToast('Floating over all windows (Picture-in-Picture)');
         return;
       } catch {
@@ -385,6 +388,7 @@ export function FocusModeModal() {
       }
     }
     setLayoutMode('floating');
+    if (isMainView) navigate('my-day');
   };
 
   const enterFullscreen = async () => {
@@ -473,6 +477,7 @@ export function FocusModeModal() {
                 if (pipWindow && !pipWindow.closed) pipWindow.close();
                 setPipWindow(null);
                 setLayoutMode('modal');
+                navigate('focus');
               }}
               title="Expand Focus Studio"
               className="p-1 rounded-md text-[#A8A29E] hover:text-white hover:bg-white/10 transition-colors"
@@ -549,21 +554,34 @@ export function FocusModeModal() {
   return (
     <div
       ref={studioRef}
-      style={{
-        background:
-          mode === 'focus'
-            ? 'radial-gradient(circle at 50% 20%, rgba(74, 120, 86, 0.25), rgba(20, 18, 16, 0.95) 68%)'
-            : 'radial-gradient(circle at 50% 20%, rgba(95, 154, 110, 0.25), rgba(20, 18, 16, 0.95) 68%)',
-      }}
-      className={`fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center ${
-        isFullscreen ? 'p-6 sm:p-10' : 'p-4'
-      }`}
+      style={
+        isFullscreen
+          ? {
+              background:
+                'radial-gradient(circle at 50% 20%, rgba(74, 120, 86, 0.25), rgba(20, 18, 16, 0.96) 68%)',
+            }
+          : isMainView
+            ? undefined
+            : {
+                background:
+                  'radial-gradient(circle at 50% 20%, rgba(74, 120, 86, 0.25), rgba(20, 18, 16, 0.95) 68%)',
+              }
+      }
+      className={
+        isMainView && !isFullscreen
+          ? 'h-full w-full overflow-y-auto flex items-center justify-center p-5 sm:p-8'
+          : `fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center ${
+              isFullscreen ? 'p-6 sm:p-10' : 'p-4'
+            }`
+      }
     >
       <div
-        className={`animate-modal-pop text-[#FAF8F5] border border-white/12 shadow-2xl transition-all max-h-[92vh] overflow-y-auto ${
+        className={`animate-modal-pop text-[#FAF8F5] border border-white/12 shadow-2xl transition-all ${
           isFullscreen
-            ? 'w-full max-w-2xl rounded-3xl bg-[#191613]/85 backdrop-blur-xl p-8 sm:p-10 space-y-6'
-            : 'w-full max-w-lg rounded-3xl bg-[#191613]/94 backdrop-blur-xl p-6 space-y-4'
+            ? 'w-full max-w-2xl rounded-3xl bg-[#191613]/85 backdrop-blur-xl p-8 sm:p-10 space-y-6 max-h-[92vh] overflow-y-auto'
+            : isMainView
+              ? 'w-full max-w-xl rounded-3xl bg-[#191613]/92 backdrop-blur-xl p-6 sm:p-7 space-y-5'
+              : 'w-full max-w-lg rounded-3xl bg-[#191613]/94 backdrop-blur-xl p-6 space-y-4 max-h-[92vh] overflow-y-auto'
         }`}
       >
         {/* Top Bar */}
@@ -595,13 +613,15 @@ export function FocusModeModal() {
                 <Maximize2 className="w-4 h-4" />
               )}
             </button>
-            <button
-              onClick={handleClose}
-              title="Close"
-              className="p-1.5 rounded-lg text-[#A8A29E] hover:text-white hover:bg-white/10 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!isMainView && (
+              <button
+                onClick={handleClose}
+                title="Close"
+                className="p-1.5 rounded-lg text-[#A8A29E] hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 

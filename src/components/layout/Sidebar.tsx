@@ -29,19 +29,19 @@ import { IconRenderer } from '../common/IconRenderer';
 
 type NavEntry =
   | {
-      kind: 'view';
-      id: AppView;
-      label: string;
-      icon: React.ComponentType<{ className?: string }>;
-      shortcut?: string;
-    }
+    kind: 'view';
+    id: AppView;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    shortcut?: string;
+  }
   | {
-      kind: 'focus';
-      id: 'focus';
-      label: string;
-      icon: React.ComponentType<{ className?: string }>;
-      shortcut?: string;
-    };
+    kind: 'focus';
+    id: 'focus';
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    shortcut?: string;
+  };
 
 export function Sidebar() {
   const {
@@ -135,7 +135,7 @@ export function Sidebar() {
     { kind: 'view', id: 'life-map', label: 'Life Map', icon: Network, shortcut: 'G M' },
     { kind: 'view', id: 'habits', label: 'Habits', icon: Flame, shortcut: 'G H' },
     { kind: 'view', id: 'goals', label: 'Vision Board', icon: Target, shortcut: 'G G' },
-    { kind: 'focus', id: 'focus', label: 'Focus', icon: Timer },
+    { kind: 'view', id: 'focus', label: 'Focus', icon: Timer, shortcut: 'G F' },
     { kind: 'view', id: 'scratch-board', label: 'Temp Board', icon: PenTool, shortcut: 'G B' },
   ];
 
@@ -173,9 +173,8 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`h-screen sticky top-0 flex flex-col bg-[#F5F2EC] border-r border-[#E6E0D6] transition-all duration-200 select-none ${
-        sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
-      }`}
+      className={`h-screen sticky top-0 flex flex-col bg-[#F5F2EC] border-r border-[#E6E0D6] transition-all duration-200 select-none ${sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
+        }`}
     >
       {/* Minimal Brand Header (Click OCDEC - LIFE to go Home) */}
       <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#E6E0D6]/80">
@@ -216,21 +215,18 @@ export function Sidebar() {
                 item.kind === 'focus' ? setFocusModalOpen(true) : navigate(item.id)
               }
               title={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
-              className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 ${
-                sidebarCollapsed ? 'justify-center' : ''
-              } ${
-                isActive
+              className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 ${sidebarCollapsed ? 'justify-center' : ''
+                } ${isActive
                   ? 'bg-[#FFFFFF] dark:bg-gradient-to-r dark:from-[#52B788]/18 dark:to-[#52B788]/5 text-[#1C1917] font-medium shadow-xs border border-[#E6E0D6] dark:border-[#52B788]/30'
                   : 'text-[#57534E] hover:bg-[#EAE4DC]/60 hover:text-[#1C1917] border border-transparent'
-              }`}
+                }`}
             >
               {isActive && !sidebarCollapsed && (
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#4A7856] dark:bg-[#52B788]" />
               )}
               <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  isActive ? 'text-[#4A7856] dark:text-[#52B788]' : 'opacity-80'
-                }`}
+                className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#4A7856] dark:text-[#52B788]' : 'opacity-80'
+                  }`}
               />
               {!sidebarCollapsed && (
                 <>
@@ -294,9 +290,8 @@ export function Sidebar() {
                       type="button"
                       onClick={() => setNewCatColor(c)}
                       style={{ backgroundColor: c }}
-                      className={`w-3.5 h-3.5 rounded-full ${
-                        newCatColor === c ? 'ring-2 ring-offset-1 ring-[#1C1917]' : ''
-                      }`}
+                      className={`w-3.5 h-3.5 rounded-full ${newCatColor === c ? 'ring-2 ring-offset-1 ring-[#1C1917]' : ''
+                        }`}
                     />
                   ))}
                 </div>
@@ -317,11 +312,10 @@ export function Sidebar() {
               return (
                 <div
                   key={cat.id}
-                  className={`group/cat flex items-center gap-1 rounded-lg transition-colors ${
-                    isSelected
-                      ? 'bg-[#FFFFFF] text-[#1C1917] font-medium border border-[#E6E0D6] shadow-2xs'
-                      : 'text-[#57534E] hover:bg-[#EAE4DC]/60 hover:text-[#1C1917]'
-                  }`}
+                  className={`group/cat flex items-center gap-1 rounded-lg transition-colors ${isSelected
+                    ? 'bg-[#FFFFFF] text-[#1C1917] font-medium border border-[#E6E0D6] shadow-2xs'
+                    : 'text-[#57534E] hover:bg-[#EAE4DC]/60 hover:text-[#1C1917]'
+                    }`}
                 >
                   <button
                     onClick={() => navigate('category', cat.id)}
@@ -386,17 +380,21 @@ export function Sidebar() {
 
         {/* Upward Profile Popover */}
         {profileOpen && (
-          <div className="animate-modal-pop absolute left-2.5 bottom-full mb-2 z-50 w-64 rounded-2xl bg-white border border-[#E6E0D6] shadow-2xl p-3 space-y-3 text-xs">
-            <div className="flex items-center gap-3">
+          <div
+            className={`animate-modal-pop absolute bottom-full mb-2 z-50 rounded-2xl bg-white border border-[#E6E0D6] shadow-2xl p-3 space-y-3 text-xs ${
+              sidebarCollapsed ? 'left-2 w-60' : 'left-2.5 right-2.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
               <label className="relative cursor-pointer group shrink-0" title="Upload profile photo">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
                     alt={userName}
-                    className="w-11 h-11 rounded-full object-cover ring-2 ring-[#B85D38]/40"
+                    className="w-10 h-10 rounded-full object-cover ring-2 ring-[#B85D38]/40"
                   />
                 ) : (
-                  <div className="w-11 h-11 rounded-full bg-[#3B6B52] text-white flex items-center justify-center text-sm font-semibold ring-2 ring-white/15">
+                  <div className="w-10 h-10 rounded-full bg-[#3B6B52] text-white flex items-center justify-center text-sm font-semibold ring-2 ring-white/15">
                     {userName.slice(0, 1).toUpperCase()}
                   </div>
                 )}
@@ -412,12 +410,12 @@ export function Sidebar() {
               </label>
 
               <form onSubmit={handleSaveName} className="flex-1 min-w-0 space-y-1">
-                <div className="flex gap-1">
+                <div className="flex items-center gap-1 min-w-0">
                   <input
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     placeholder="Your name"
-                    className="w-full px-2 py-1 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-xs text-[#1C1917] outline-none focus:border-[#B85D38]"
+                    className="min-w-0 flex-1 px-2 py-1 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-xs text-[#1C1917] outline-none focus:border-[#B85D38]"
                   />
                   <button
                     type="submit"
@@ -465,11 +463,10 @@ export function Sidebar() {
                   navigate('integrations');
                   setProfileOpen(false);
                 }}
-                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl transition-colors ${
-                  activeView === 'integrations'
-                    ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
-                    : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
-                }`}
+                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl transition-colors ${activeView === 'integrations'
+                  ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
+                  : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+                  }`}
               >
                 <Plug className="w-3.5 h-3.5" />
                 <span>Integrations</span>
@@ -480,11 +477,10 @@ export function Sidebar() {
                   navigate('settings');
                   setProfileOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors ${
-                  activeView === 'settings'
-                    ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
-                    : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
-                }`}
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors ${activeView === 'settings'
+                  ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
+                  : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+                  }`}
               >
                 <span className="inline-flex items-center gap-2">
                   <Settings className="w-3.5 h-3.5" />
@@ -504,9 +500,8 @@ export function Sidebar() {
         <button
           onClick={() => setProfileOpen((o) => !o)}
           title="Profile, Photo, Name, Theme, Integrations & Backup"
-          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] transition-colors ${
-            sidebarCollapsed ? 'justify-center' : ''
-          }`}
+          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] transition-colors ${sidebarCollapsed ? 'justify-center' : ''
+            }`}
         >
           {avatarUrl ? (
             <img
@@ -526,9 +521,8 @@ export function Sidebar() {
                 <div className="text-xs font-semibold text-[#1C1917] truncate">{userName}</div>
                 <div className="flex items-center gap-1.5 text-[10px] text-[#8A8279]">
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isOnline ? 'bg-[#4A7856] dark:bg-[#52B788]' : 'bg-[#B85D38]'
-                    }`}
+                    className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#4A7856] dark:bg-[#52B788]' : 'bg-[#B85D38]'
+                      }`}
                   />
                   <span>{isOnline ? 'Local-first' : 'Offline'}</span>
                 </div>
@@ -539,9 +533,8 @@ export function Sidebar() {
                 </span>
               )}
               <ChevronUp
-                className={`w-3.5 h-3.5 text-[#8A8279] shrink-0 transition-transform ${
-                  profileOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-3.5 h-3.5 text-[#8A8279] shrink-0 transition-transform ${profileOpen ? 'rotate-180' : ''
+                  }`}
               />
             </>
           )}

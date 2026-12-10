@@ -319,6 +319,7 @@ export type AppView =
   | 'calendar'
   | 'tasks'
   | 'goals'
+  | 'focus'
   | 'habits'
   | 'analytics'
   | 'integrations'
