@@ -53,6 +53,7 @@ const TREE_SPECIES: Array<{
 ];
 
 const BENCHMARK_PEERS = [
+  { id: 'peer-shivam', name: 'Shivam_Ocdec', minutes: 1275, trees: 42, streak: 17 },
   { id: 'peer-1', name: 'Aarav M.', minutes: 620, trees: 21, streak: 9 },
   { id: 'peer-2', name: 'Diya K.', minutes: 450, trees: 16, streak: 6 },
   { id: 'peer-3', name: 'Kabir R.', minutes: 285, trees: 10, streak: 4 },
@@ -285,8 +286,9 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
   }, [authUserId, settings?.userName, forestStats.totalMinutes, forestStats.healthyCount, forestStats.streak]);
 
   const leaderboardEntries = useMemo(() => {
+    const featured = BENCHMARK_PEERS[0];
     if (isLiveBoard && liveRows.length > 0) {
-      return liveRows.map((r) => ({
+      const mapped = liveRows.map((r) => ({
         id: r.user_id,
         name: r.user_id === authUserId ? `${r.display_name} (You)` : r.display_name,
         minutes: r.total_minutes,
@@ -294,6 +296,13 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
         streak: r.streak_days,
         isMe: r.user_id === authUserId,
       }));
+      const hasFeatured = mapped.some(
+        (m) => m.name.replace(' (You)', '').toLowerCase() === featured.name.toLowerCase()
+      );
+      if (!hasFeatured) {
+        mapped.push({ ...featured, isMe: false });
+      }
+      return mapped.sort((a, b) => b.minutes - a.minutes || b.trees - a.trees);
     }
     const me = {
       id: 'me',
