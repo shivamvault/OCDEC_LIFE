@@ -573,7 +573,9 @@ export function Sidebar() {
                     className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#4A7856] dark:bg-[#52B788]' : 'bg-[#B85D38]'
                       }`}
                   />
-                  <span>{isOnline ? 'Local-first' : 'Offline'}</span>
+                  <span>
+                    {!isOnline ? 'Offline' : authUserId ? 'Cloud synced' : 'Local-first'}
+                  </span>
                 </div>
               </div>
               {(conflicts ?? 0) > 0 && (

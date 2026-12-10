@@ -30,8 +30,33 @@ export function getSupabaseConfig(): RuntimeSupabaseConfig | null {
   return null;
 }
 
+export function hasBuiltInSupabaseEnv(): boolean {
+  const envUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
+  const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+  return Boolean(envUrl && envKey);
+}
+
 export function isSupabaseConfigured(): boolean {
   return getSupabaseConfig() !== null;
+}
+
+let cachedGoogleEnabled: boolean | null = null;
+
+export async function isGoogleAuthEnabled(): Promise<boolean> {
+  if (cachedGoogleEnabled !== null) return cachedGoogleEnabled;
+  const cfg = getSupabaseConfig();
+  if (!cfg) return false;
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/settings`, {
+      headers: { apikey: cfg.anonKey },
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { external?: { google?: boolean } };
+    cachedGoogleEnabled = Boolean(data.external?.google);
+    return cachedGoogleEnabled;
+  } catch {
+    return false;
+  }
 }
 
 export function saveSupabaseConfig(url: string, anonKey: string): void {

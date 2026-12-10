@@ -1,6 +1,7 @@
 import { Cloud, Lock, Mail, User as UserIcon, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  isGoogleAuthEnabled,
   isSupabaseConfigured,
   signInWithEmail,
   signInWithGoogle,
@@ -16,6 +17,12 @@ export function AuthModal() {
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    isGoogleAuthEnabled().then(setGoogleEnabled);
+  }, [authModalOpen]);
 
   if (!authModalOpen) return null;
 
@@ -97,20 +104,24 @@ export function AuthModal() {
           </div>
         ) : (
           <>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleGoogle}
-              className="w-full py-2 rounded-xl border border-[#E6E0D6] dark:border-white/14 bg-[#FAF8F5] dark:bg-white/[0.05] hover:bg-[#F3EFE9] dark:hover:bg-white/10 font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-            >
-              <span>Continue with Google</span>
-            </button>
+            {googleEnabled && (
+              <>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleGoogle}
+                  className="w-full py-2 rounded-xl border border-[#E6E0D6] dark:border-white/14 bg-[#FAF8F5] dark:bg-white/[0.05] hover:bg-[#F3EFE9] dark:hover:bg-white/10 font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                >
+                  <span>Continue with Google</span>
+                </button>
 
-            <div className="flex items-center gap-2 text-[10px] text-[#8A8279]">
-              <div className="flex-1 h-px bg-[#EAE4DC]" />
-              <span>OR EMAIL</span>
-              <div className="flex-1 h-px bg-[#EAE4DC]" />
-            </div>
+                <div className="flex items-center gap-2 text-[10px] text-[#8A8279]">
+                  <div className="flex-1 h-px bg-[#EAE4DC]" />
+                  <span>OR EMAIL</span>
+                  <div className="flex-1 h-px bg-[#EAE4DC]" />
+                </div>
+              </>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-2.5">
               {mode === 'signup' && (

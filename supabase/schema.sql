@@ -55,3 +55,9 @@ create policy "Users can update their own leaderboard row"
 
 -- Enable Supabase Realtime for live leaderboard updates
 alter publication supabase_realtime add table public.focus_leaderboard;
+
+-- Explicit table grants for Supabase API roles
+grant usage on schema public to anon, authenticated;
+grant select on public.focus_leaderboard to anon, authenticated;
+grant insert, update, delete on public.focus_leaderboard to authenticated;
+grant select, insert, update, delete on public.ocdec_records to authenticated;

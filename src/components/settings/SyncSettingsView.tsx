@@ -16,6 +16,7 @@ import {
 import {
   clearSupabaseConfig,
   getSupabaseConfig,
+  hasBuiltInSupabaseEnv,
   saveSupabaseConfig,
   signOutUser,
 } from '../../services/supabaseClient';
@@ -27,8 +28,9 @@ export function SyncSettingsView() {
   const settings = useLiveQuery(() => db.settings.get('default-settings'), []);
   const conflicts = useLiveQuery(() => db.syncConflicts.toArray(), []) ?? [];
   const [syncing, setSyncing] = useState(false);
-  const [sbUrl, setSbUrl] = useState(() => getSupabaseConfig()?.url ?? '');
-  const [sbKey, setSbKey] = useState(() => getSupabaseConfig()?.anonKey ?? '');
+  const builtInCloud = hasBuiltInSupabaseEnv();
+  const [sbUrl, setSbUrl] = useState(() => (builtInCloud ? '' : getSupabaseConfig()?.url ?? ''));
+  const [sbKey, setSbKey] = useState(() => (builtInCloud ? '' : getSupabaseConfig()?.anonKey ?? ''));
   const [autoSnapshots, setAutoSnapshots] = useState<AutoBackupSnapshot[]>(() =>
     getAutoBackupSnapshots()
   );
@@ -180,17 +182,19 @@ export function SyncSettingsView() {
         )}
       </section>
 
-      {/* Supabase Multi-User Cloud Workspace & Live Leaderboard */}
+      {/* Cloud Account & Live Leaderboard */}
       <section className="bg-white border border-[#E6E0D6] rounded-2xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-[#1C1917]">
-              Supabase Multi-User Cloud &amp; Live Leaderboard
+              Cloud Account &amp; Live Leaderboard
             </h2>
             <p className="text-xs text-[#8A8279] mt-0.5">
               {authUserId
                 ? `Signed in as ${authUserEmail ?? authUserId} · Isolated cloud workspace active`
-                : 'Connect your Supabase project to enable user login, isolated workspaces, and real-time leaderboards.'}
+                : builtInCloud
+                  ? 'Sign in or create an account to sync your workspace across devices and join the live Forest leaderboard.'
+                  : 'Connect your Supabase project to enable user login, isolated workspaces, and real-time leaderboards.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -202,10 +206,10 @@ export function SyncSettingsView() {
                     try {
                       const res = await syncWorkspaceWithSupabase(db, authUserId);
                       showToast(
-                        `Supabase synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`
+                        `Cloud synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`
                       );
                     } catch (err) {
-                      showToast(err instanceof Error ? err.message : 'Supabase sync failed');
+                      showToast(err instanceof Error ? err.message : 'Cloud sync failed');
                     } finally {
                       setSyncing(false);
                     }
@@ -235,48 +239,52 @@ export function SyncSettingsView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          <input
-            value={sbUrl}
-            onChange={(e) => setSbUrl(e.target.value)}
-            placeholder="Supabase Project URL (https://xxx.supabase.co)"
-            className="px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-xs font-mono-num outline-none"
-          />
-          <input
-            type="password"
-            value={sbKey}
-            onChange={(e) => setSbKey(e.target.value)}
-            placeholder="Supabase Anon Key"
-            className="px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-xs font-mono-num outline-none"
-          />
-        </div>
+        {!builtInCloud && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <input
+                value={sbUrl}
+                onChange={(e) => setSbUrl(e.target.value)}
+                placeholder="Supabase Project URL (https://xxx.supabase.co)"
+                className="px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-xs font-mono-num outline-none"
+              />
+              <input
+                type="password"
+                value={sbKey}
+                onChange={(e) => setSbKey(e.target.value)}
+                placeholder="Supabase Anon Key"
+                className="px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-xs font-mono-num outline-none"
+              />
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => {
-              if (!sbUrl.trim() || !sbKey.trim()) {
-                showToast('Enter both Supabase URL and Anon Key');
-                return;
-              }
-              saveSupabaseConfig(sbUrl, sbKey);
-              showToast('Supabase config saved');
-            }}
-            className="px-3.5 py-1.5 rounded-xl bg-[#1C1917] dark:bg-[#E2A26E] text-white dark:text-[#141210] text-xs font-medium"
-          >
-            Save Supabase Keys
-          </button>
-          <button
-            onClick={() => {
-              clearSupabaseConfig();
-              setSbUrl('');
-              setSbKey('');
-              showToast('Cleared runtime Supabase keys');
-            }}
-            className="px-3 py-1.5 rounded-xl border border-[#E6E0D6] text-xs text-[#57534E]"
-          >
-            Clear
-          </button>
-        </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => {
+                  if (!sbUrl.trim() || !sbKey.trim()) {
+                    showToast('Enter both Supabase URL and Anon Key');
+                    return;
+                  }
+                  saveSupabaseConfig(sbUrl, sbKey);
+                  showToast('Supabase config saved');
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#1C1917] dark:bg-[#E2A26E] text-white dark:text-[#141210] text-xs font-medium"
+              >
+                Save Supabase Keys
+              </button>
+              <button
+                onClick={() => {
+                  clearSupabaseConfig();
+                  setSbUrl('');
+                  setSbKey('');
+                  showToast('Cleared runtime Supabase keys');
+                }}
+                className="px-3 py-1.5 rounded-xl border border-[#E6E0D6] text-xs text-[#57534E]"
+              >
+                Clear
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       {/* Conflict Resolution */}
