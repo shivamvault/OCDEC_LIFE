@@ -183,14 +183,20 @@ export function MyDayView() {
     if (!newTitle.trim()) return;
     const parsed = parseQuickTaskInput(newTitle, today);
     const targetDate = parsed.dueDate ?? todayStr;
+    const matchedCategory = parsed.categoryHint
+      ? categories.find((c) => c.title.toLowerCase().includes(parsed.categoryHint!))
+      : undefined;
 
     await createTask({
       title: parsed.title,
-      categoryId: newCategory,
+      categoryId: matchedCategory?.id ?? newCategory,
+      nodeId: matchedCategory?.id ?? newCategory,
       priority: parsed.priority ?? newPriority,
       dueDate: targetDate,
       startDate: targetDate,
       startTime: parsed.startTime,
+      durationMinutes: parsed.durationMinutes ?? 30,
+      recurrence: parsed.recurrence ?? 'none',
       isMyDay: targetDate === todayStr,
     });
     setNewTitle('');
@@ -597,7 +603,12 @@ export function MyDayView() {
         {/* Fixed Compact Bottom Quick Add Bar */}
         <div className="shrink-0 px-6 sm:px-8 pb-5 pt-1 space-y-1.5">
           {parsedPreview &&
-            (parsedPreview.dueDate || parsedPreview.startTime || parsedPreview.priority) && (
+            (parsedPreview.dueDate ||
+              parsedPreview.startTime ||
+              parsedPreview.durationMinutes ||
+              parsedPreview.priority ||
+              parsedPreview.recurrence ||
+              parsedPreview.categoryHint) && (
               <div className="flex flex-wrap items-center gap-2 px-1 text-[11px] text-[#57534E]">
                 <span>Detected:</span>
                 {parsedPreview.dueDate && (
@@ -611,12 +622,29 @@ export function MyDayView() {
                 )}
                 {parsedPreview.startTime && (
                   <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-mono-num">
-                    {parsedPreview.startTime}
+                    {parsedPreview.endTime
+                      ? `${parsedPreview.startTime}–${parsedPreview.endTime}`
+                      : parsedPreview.startTime}
+                  </span>
+                )}
+                {parsedPreview.durationMinutes && (
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-mono-num">
+                    {parsedPreview.durationMinutes}m
                   </span>
                 )}
                 {parsedPreview.priority && (
                   <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] capitalize">
                     !{parsedPreview.priority}
+                  </span>
+                )}
+                {parsedPreview.recurrence && (
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] capitalize">
+                    ↻ {parsedPreview.recurrence}
+                  </span>
+                )}
+                {parsedPreview.categoryHint && (
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6]">
+                    #{parsedPreview.categoryHint}
                   </span>
                 )}
               </div>
@@ -633,7 +661,7 @@ export function MyDayView() {
               ref={inputRef}
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Quick add ('A') · e.g. 'Review Lab 3 tomorrow at 5pm !high'"
+              placeholder="Quick add ('A') · e.g. 'Study 5am-6pm tomorrow /h daily #academics'"
               className="flex-1 min-w-[160px] text-xs sm:text-sm bg-transparent outline-none text-[#1C1917] placeholder:text-[#A8A29E]"
             />
             <div className="flex items-center gap-1.5 ml-auto">

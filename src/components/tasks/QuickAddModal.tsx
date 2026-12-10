@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { createTask } from '../../db/actions';
 import { db } from '../../db/database';
+import { parseQuickTaskInput } from '../../services/dateParser';
 import { useAppStore } from '../../store/useAppStore';
 import type { RecurrenceRule, TaskPriority } from '../../types/models';
 
@@ -30,17 +31,23 @@ export function QuickAddModal() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    const parsed = parseQuickTaskInput(title);
+    const matchedCategory = parsed.categoryHint
+      ? categories.find((c) => c.title.toLowerCase().includes(parsed.categoryHint!))
+      : undefined;
+    const finalDue = parsed.dueDate ?? (dueDate || null);
+
     await createTask({
-      title: title.trim(),
+      title: parsed.title,
       description: description.trim(),
-      categoryId,
-      nodeId: categoryId,
-      priority,
-      startDate: format(new Date(), 'yyyy-MM-dd'),
-      dueDate: dueDate || null,
-      startTime: startTime || null,
-      durationMinutes,
-      recurrence,
+      categoryId: matchedCategory?.id ?? categoryId,
+      nodeId: matchedCategory?.id ?? categoryId,
+      priority: parsed.priority ?? priority,
+      startDate: finalDue ?? format(new Date(), 'yyyy-MM-dd'),
+      dueDate: finalDue,
+      startTime: parsed.startTime ?? (startTime || null),
+      durationMinutes: parsed.durationMinutes ?? durationMinutes,
+      recurrence: parsed.recurrence ?? recurrence,
       isMyDay,
     });
     setTitle('');

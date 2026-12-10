@@ -623,4 +623,33 @@ describe('OCDEC - Personal Life OS Core Engine', () => {
     expect(second.eventsAdded).toBe(0);
     expect(second.tasksAdded).toBe(0);
   });
+
+  it('parses natural-language time ranges, urgency flags (/h /m /v /l), dates, and recurrence', () => {
+    const ref = new Date('2026-12-10T10:00:00');
+    const a = parseQuickTaskInput('Deep work 5 am to 6 pm tommorow /h daily', ref);
+    expect(a.title).toBe('Deep work');
+    expect(a.startTime).toBe('05:00');
+    expect(a.endTime).toBe('18:00');
+    expect(a.durationMinutes).toBe(780);
+    expect(a.dueDate).toBe('2026-12-11');
+    expect(a.priority).toBe('high');
+    expect(a.recurrence).toBe('daily');
+
+    const b = parseQuickTaskInput('Gym 5am-6pm 25/12/2026 /v', ref);
+    expect(b.title).toBe('Gym');
+    expect(b.startTime).toBe('05:00');
+    expect(b.endTime).toBe('18:00');
+    expect(b.durationMinutes).toBe(780);
+    expect(b.dueDate).toBe('2026-12-25');
+    expect(b.priority).toBe('urgent');
+
+    const c = parseQuickTaskInput('Read book today 8pm for 45m /l weekly #academics', ref);
+    expect(c.title).toBe('Read book');
+    expect(c.dueDate).toBe('2026-12-10');
+    expect(c.startTime).toBe('20:00');
+    expect(c.durationMinutes).toBe(45);
+    expect(c.priority).toBe('low');
+    expect(c.recurrence).toBe('weekly');
+    expect(c.categoryHint).toBe('academics');
+  });
 });
