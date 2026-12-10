@@ -29,7 +29,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   bulkUpdateLifeNodePositions,
   createCustomEdge,
@@ -74,6 +74,7 @@ function LifeMapCanvas() {
   const [focusedBranchId, setFocusedBranchId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [branchPanelOpen, setBranchPanelOpen] = useState(false);
+  const paneTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
 
   const [editingNode, setEditingNode] = useState<LifeNode | null>(null);
   const [editingEdge, setEditingEdge] = useState<LifeEdge | null>(null);
@@ -586,6 +587,17 @@ function LifeMapCanvas() {
           setSelectedNodeId(null);
           setFocusedBranchId(null);
           setBranchPanelOpen(false);
+          const now = Date.now();
+          if (now - paneTapRef.current.lastAt <= 450) {
+            paneTapRef.current.count += 1;
+          } else {
+            paneTapRef.current.count = 1;
+          }
+          paneTapRef.current.lastAt = now;
+          if (paneTapRef.current.count >= 3) {
+            paneTapRef.current.count = 0;
+            fitView({ padding: 0.16, duration: 350 });
+          }
         }}
         onEdgeClick={(_, edge) => {
           const found = allEdges?.find((e) => e.id === edge.id);
