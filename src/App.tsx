@@ -16,7 +16,6 @@ import { ScratchBoardView } from './components/scratchboard/ScratchBoardView';
 import { SyncSettingsView } from './components/settings/SyncSettingsView';
 import { QuickAddModal } from './components/tasks/QuickAddModal';
 import { TaskDetailDrawer } from './components/tasks/TaskDetailDrawer';
-import { TaskManagerView } from './components/tasks/TaskManagerView';
 import { db } from './db/database';
 import { ensureSeeded } from './db/seed';
 import { performRedo, performUndo } from './services/historyManager';
@@ -392,7 +391,6 @@ export function App() {
           {activeView === 'scratch-board' && <ScratchBoardView />}
           {activeView === 'my-day' && <MyDayView />}
           {activeView === 'calendar' && <CalendarView />}
-          {activeView === 'tasks' && <TaskManagerView />}
           {activeView === 'goals' && <GoalsVisionView />}
           {activeView === 'focus' && <FocusModeModal embedded />}
           {activeView === 'habits' && <HabitsView />}
