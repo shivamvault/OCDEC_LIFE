@@ -190,6 +190,19 @@ export async function publishFocusStatsToLeaderboard(params: {
   if (error) throw error;
 }
 
+export function formatSyncError(err: unknown): string {
+  if (!err) return 'Cloud sync failed';
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'object') {
+    const e = err as { code?: string; message?: string; hint?: string };
+    if (e.code === '42501' || e.code === '42P01') {
+      return 'Cloud database permissions not initialized — run supabase/schema.sql in Supabase SQL Editor.';
+    }
+    if (e.message) return e.message;
+  }
+  return 'Cloud sync failed';
+}
+
 export async function fetchLiveLeaderboard(limit = 25): Promise<LeaderboardEntry[]> {
   const client = getSupabaseClient();
   if (!client) return [];

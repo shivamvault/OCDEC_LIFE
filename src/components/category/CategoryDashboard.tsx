@@ -291,7 +291,7 @@ export function CategoryDashboard({ nodeId }: { nodeId: string }) {
               <button
                 key={sub.id}
                 onClick={() => navigate('category', sub.id)}
-                className="flex items-center gap-3 p-3 rounded-xl border border-[#E6E0D6] hover:border-[#B85D38]/60 bg-[#FAF8F5]/60 hover:bg-white transition-all text-left"
+                className="flex items-center gap-3 p-3 rounded-xl border border-[#E6E0D6] dark:border-white/10 hover:border-[#B85D38]/60 bg-[#FAF8F5]/70 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/[0.08] transition-all text-left"
               >
                 <div
                   className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -300,8 +300,8 @@ export function CategoryDashboard({ nodeId }: { nodeId: string }) {
                   <IconRenderer name={sub.icon} className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#1C1917] truncate">{sub.title}</div>
-                  <div className="text-[11px] text-[#8A8279] truncate">
+                  <div className="text-xs font-semibold text-[#1C1917] dark:text-[#FAF8F5] truncate">{sub.title}</div>
+                  <div className="text-[11px] text-[#6E675F] dark:text-[#B8B0A4] truncate">
                     {sub.description || 'Open subcategory workspace'}
                   </div>
                 </div>

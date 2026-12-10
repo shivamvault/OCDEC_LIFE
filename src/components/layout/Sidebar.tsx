@@ -25,7 +25,7 @@ import {
 import { useEffect, useState } from 'react';
 import { createCategoryNode, deleteLifeNodeCascade, logTaskTime } from '../../db/actions';
 import { db } from '../../db/database';
-import { syncWorkspaceWithSupabase } from '../../services/cloudSync';
+import { formatSyncError, syncWorkspaceWithSupabase } from '../../services/cloudSync';
 import { signOutUser } from '../../services/supabaseClient';
 import { formatDuration } from '../../services/productivity';
 import { useAppStore } from '../../store/useAppStore';
@@ -508,7 +508,7 @@ export function Sidebar() {
                         const res = await syncWorkspaceWithSupabase(db, authUserId);
                         showToast(`Cloud synced: ↑${res.pushed} ↓${res.pulled}`);
                       } catch (err) {
-                        showToast(err instanceof Error ? err.message : 'Cloud sync failed');
+                        showToast(formatSyncError(err));
                       }
                       setProfileOpen(false);
                     }}

@@ -539,9 +539,9 @@ function ScratchBoardCanvas() {
         />
       </ReactFlow>
 
-      {/* Helpful Initial Empty State */}
+      {/* Helpful Initial Empty State (top-center below toolbar to avoid MiniMap/Controls overlap) */}
       {loaded && nodes.length === 1 && edges.length === 0 && (
-        <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-10">
+        <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 z-10">
           <div className="pointer-events-auto bg-white/95 backdrop-blur-xs border border-[#E6E0D6] rounded-2xl shadow-lg px-4 py-2.5 flex flex-wrap items-center gap-3 text-xs text-[#57534E]">
             <span>Start from the center tile or add ideas:</span>
             <button

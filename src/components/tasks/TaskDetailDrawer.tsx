@@ -9,7 +9,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteTask, logTaskTime, updateTask } from '../../db/actions';
 import { db } from '../../db/database';
 import { formatDuration } from '../../services/productivity';
@@ -34,6 +34,35 @@ export function TaskDetailDrawer() {
   const task = useLiveQuery(
     () => (selectedTaskId ? db.tasks.get(selectedTaskId) : undefined),
     [selectedTaskId]
+  );
+
+  const [titleDraft, setTitleDraft] = useState('');
+  const [descDraft, setDescDraft] = useState('');
+  const [notesDraft, setNotesDraft] = useState('');
+  const focusedFieldRef = useRef<'title' | 'description' | 'notes' | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!task) return;
+    if (focusedFieldRef.current !== 'title') setTitleDraft(task.title);
+    if (focusedFieldRef.current !== 'description') setDescDraft(task.description);
+    if (focusedFieldRef.current !== 'notes') setNotesDraft(task.notes);
+  }, [task]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [selectedTaskId]);
+
+  const scheduleFieldSave = useCallback(
+    (taskId: string, patch: { title?: string; description?: string; notes?: string }) => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        updateTask(taskId, patch);
+      }, 220);
+    },
+    []
   );
 
   const categories =
@@ -304,14 +333,38 @@ export function TaskDetailDrawer() {
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <div className="space-y-2">
             <input
-              value={task.title}
-              onChange={(e) => updateTask(task.id, { title: e.target.value })}
+              value={titleDraft}
+              onFocus={() => {
+                focusedFieldRef.current = 'title';
+              }}
+              onChange={(e) => {
+                const v = e.target.value;
+                setTitleDraft(v);
+                scheduleFieldSave(task.id, { title: v });
+              }}
+              onBlur={() => {
+                focusedFieldRef.current = null;
+                if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+                if (titleDraft !== task.title) updateTask(task.id, { title: titleDraft });
+              }}
               className="w-full text-lg font-semibold text-[#1C1917] outline-none border-b border-transparent focus:border-[#E6E0D6] pb-1"
             />
             <textarea
               rows={2}
-              value={task.description}
-              onChange={(e) => updateTask(task.id, { description: e.target.value })}
+              value={descDraft}
+              onFocus={() => {
+                focusedFieldRef.current = 'description';
+              }}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDescDraft(v);
+                scheduleFieldSave(task.id, { description: v });
+              }}
+              onBlur={() => {
+                focusedFieldRef.current = null;
+                if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+                if (descDraft !== task.description) updateTask(task.id, { description: descDraft });
+              }}
               placeholder="Add description..."
               className="w-full text-xs text-[#57534E] outline-none resize-none"
             />
@@ -362,8 +415,20 @@ export function TaskDetailDrawer() {
             <h4 className="text-xs font-semibold text-[#1C1917]">Notes</h4>
             <textarea
               rows={4}
-              value={task.notes}
-              onChange={(e) => updateTask(task.id, { notes: e.target.value })}
+              value={notesDraft}
+              onFocus={() => {
+                focusedFieldRef.current = 'notes';
+              }}
+              onChange={(e) => {
+                const v = e.target.value;
+                setNotesDraft(v);
+                scheduleFieldSave(task.id, { notes: v });
+              }}
+              onBlur={() => {
+                focusedFieldRef.current = null;
+                if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+                if (notesDraft !== task.notes) updateTask(task.id, { notes: notesDraft });
+              }}
               placeholder="Write task notes, links, or markdown..."
               className="w-full p-3 rounded-xl border border-[#E6E0D6] text-xs outline-none focus:border-[#B85D38]"
             />

@@ -364,7 +364,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="animate-toast-in fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#1C1917] text-[#FAF8F5] text-xs font-medium shadow-xl border border-white/10"
+          className="animate-toast-in fixed bottom-5 right-5 z-[100] px-4 py-2.5 rounded-xl bg-[#1C1917] text-[#FAF8F5] text-xs font-medium shadow-xl border border-white/10"
         >
           {toastMessage}
         </div>

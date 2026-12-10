@@ -1,7 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Bell, Calendar, Download, FolderOpen, HardDrive, Plus, Upload } from 'lucide-react';
+import { Bell, Calendar, Download, FolderOpen, HardDrive, Plus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
-import { addFileReference, createCalendarEvent } from '../../db/actions';
+import {
+  addFileReference,
+  createCalendarEvent,
+  deleteCalendarEvent,
+  deleteFileReference,
+} from '../../db/actions';
 import { db } from '../../db/database';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -23,6 +28,7 @@ export function IntegrationsView() {
   const [driveUrl, setDriveUrl] = useState('');
   const [driveCat, setDriveCat] = useState('cat-academics');
   const [gcalToken, setGcalToken] = useState('');
+  const [notifNotice, setNotifNotice] = useState<string | null>(null);
 
   const handleEnableNotifications = async () => {
     if (!('Notification' in window)) {
@@ -37,8 +43,10 @@ export function IntegrationsView() {
       new Notification("Shivam's OCDEC", {
         body: 'Notifications enabled! You will receive reminders for due tasks.',
       });
+      setNotifNotice(null);
       showToast('Browser notifications enabled');
     } else {
+      setNotifNotice('Notification permission was denied in your browser settings.');
       showToast('Notification permission denied');
     }
   };
@@ -48,7 +56,10 @@ export function IntegrationsView() {
       new Notification("OCDEC Reminder", {
         body: "Check your My Day priorities in Shivam's OCDEC.",
       });
+      setNotifNotice(null);
+      showToast('Test notification sent');
     } else {
+      setNotifNotice('Please click "Enable Notifications" first and allow permission.');
       showToast('Enable browser notifications first');
     }
   };
@@ -172,6 +183,9 @@ export function IntegrationsView() {
             <p className="text-xs text-[#8A8279]">
               Receive desktop alerts for due tasks and daily habit check-ins.
             </p>
+            {notifNotice && (
+              <p className="text-[11px] text-[#B85D38] mt-1 font-medium">{notifNotice}</p>
+            )}
           </div>
         </div>
         <div className="flex gap-2">
@@ -258,13 +272,24 @@ export function IntegrationsView() {
 
           <div className="space-y-1.5 max-h-52 overflow-y-auto">
             {events.map((ev) => (
-              <div key={ev.id} className="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF8F5] text-xs">
-                <div>
-                  <div className="font-medium text-[#1C1917]">{ev.title}</div>
+              <div key={ev.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAF8F5] text-xs">
+                <div className="min-w-0">
+                  <div className="font-medium text-[#1C1917] truncate">{ev.title}</div>
                   <div className="text-[10px] font-mono-num text-[#8A8279]">
                     {ev.start.slice(0, 16).replace('T', ' ')} · {ev.source}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await deleteCalendarEvent(ev.id);
+                    showToast('Calendar event removed');
+                  }}
+                  title="Remove event"
+                  className="p-1.5 rounded-lg text-[#8A8279] hover:text-[#A94D4D] hover:bg-[#FAEEEE] shrink-0 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             ))}
           </div>
@@ -284,17 +309,17 @@ export function IntegrationsView() {
               placeholder="File or folder name (e.g. Semester 6 Notes)"
               className="w-full px-3 py-1.5 rounded-xl border border-[#E6E0D6] text-xs outline-none"
             />
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2 min-w-0">
               <input
                 value={driveUrl}
                 onChange={(e) => setDriveUrl(e.target.value)}
                 placeholder="https://drive.google.com/..."
-                className="flex-1 px-3 py-1.5 rounded-xl border border-[#E6E0D6] text-xs outline-none"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-[#E6E0D6] text-xs outline-none"
               />
               <select
                 value={driveCat}
                 onChange={(e) => setDriveCat(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E6E0D6] text-xs bg-white"
+                className="w-full sm:w-44 max-w-full px-2.5 py-1.5 rounded-xl border border-[#E6E0D6] text-xs bg-white truncate"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -326,14 +351,27 @@ export function IntegrationsView() {
                       <p className="text-[10px] text-[#8A8279]">{f.folderPath ?? 'Google Drive'}</p>
                     </div>
                   </div>
-                  <a
-                    href={f.urlOrData}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-[#43647D] hover:underline shrink-0"
-                  >
-                    Open →
-                  </a>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={f.urlOrData}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-[#43647D] hover:underline"
+                    >
+                      Open →
+                    </a>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteFileReference(f.id);
+                        showToast('Drive link removed');
+                      }}
+                      title="Remove Drive link"
+                      className="p-1 rounded-lg text-[#8A8279] hover:text-[#A94D4D] hover:bg-[#FAEEEE] transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
           </div>

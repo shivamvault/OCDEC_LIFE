@@ -172,7 +172,8 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             onChange={(e) => onUpdateNode(item.id, { title: e.target.value })}
             onPointerDown={(e) => e.stopPropagation()}
             placeholder="Sticky title..."
-            className="nodrag bg-transparent text-[11px] font-semibold text-[#1C1917] outline-none w-full"
+            style={{ color: '#1C1917' }}
+            className="nodrag bg-transparent text-[11px] font-semibold !text-[#1C1917] placeholder:!text-[#6B6257] outline-none w-full"
           />
         </div>
         <textarea
@@ -181,7 +182,8 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           onChange={(e) => onUpdateNode(item.id, { content: e.target.value })}
           onPointerDown={(e) => e.stopPropagation()}
           placeholder="Jot a quick thought..."
-          className="nodrag w-full bg-transparent text-xs text-[#1C1917] outline-none resize-none leading-relaxed"
+          style={{ color: '#1C1917' }}
+          className="nodrag w-full bg-transparent text-xs !text-[#1C1917] placeholder:!text-[#6B6257] outline-none resize-none leading-relaxed"
         />
       </div>
     );

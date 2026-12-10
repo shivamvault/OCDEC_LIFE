@@ -20,7 +20,7 @@ import {
   saveSupabaseConfig,
   signOutUser,
 } from '../../services/supabaseClient';
-import { syncWorkspaceWithSupabase } from '../../services/cloudSync';
+import { formatSyncError, syncWorkspaceWithSupabase } from '../../services/cloudSync';
 import { useAppStore } from '../../store/useAppStore';
 
 export function SyncSettingsView() {
@@ -56,10 +56,15 @@ export function SyncSettingsView() {
   const handleSyncNow = async () => {
     setSyncing(true);
     try {
-      const res = await runCloudSync(db);
-      showToast(`Synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`);
+      if (authUserId) {
+        const res = await syncWorkspaceWithSupabase(db, authUserId);
+        showToast(`Cloud synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`);
+      } else {
+        const res = await runCloudSync(db);
+        showToast(`Synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`);
+      }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Sync failed');
+      showToast(formatSyncError(err));
     } finally {
       setSyncing(false);
     }
@@ -151,6 +156,11 @@ export function SyncSettingsView() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {authUserId && (
+            <span className="px-3 py-1.5 rounded-xl text-xs border bg-[#4A7856] text-white border-[#4A7856] font-medium">
+              Supabase Cloud Sync (Active)
+            </span>
+          )}
           {(
             [
               { id: 'local-only', label: 'Local-Only (Offline)' },
@@ -162,7 +172,7 @@ export function SyncSettingsView() {
               key={m.id}
               onClick={() => handleUpdateMode(m.id)}
               className={`px-3 py-1.5 rounded-xl text-xs border ${
-                settings?.cloudSyncMode === m.id
+                !authUserId && settings?.cloudSyncMode === m.id
                   ? 'bg-[#1C1917] text-white border-[#1C1917]'
                   : 'bg-[#FAF8F5] text-[#57534E] border-[#E6E0D6]'
               }`}
@@ -209,7 +219,7 @@ export function SyncSettingsView() {
                         `Cloud synced: ↑${res.pushed} pushed, ↓${res.pulled} pulled, ${res.conflicts} conflicts`
                       );
                     } catch (err) {
-                      showToast(err instanceof Error ? err.message : 'Cloud sync failed');
+                      showToast(formatSyncError(err));
                     } finally {
                       setSyncing(false);
                     }
