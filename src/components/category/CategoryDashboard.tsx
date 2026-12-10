@@ -240,9 +240,6 @@ export function CategoryDashboard({ nodeId }: { nodeId: string }) {
             </div>
             <div>
               <h1 className="font-serif-display text-3xl text-[#1C1917]">{currentNode.title}</h1>
-              {currentNode.description && (
-                <p className="text-xs text-[#57534E] mt-0.5">{currentNode.description}</p>
-              )}
             </div>
           </div>
         </div>

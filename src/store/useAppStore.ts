@@ -34,7 +34,7 @@ interface AppUIState {
 }
 
 export const useAppStore = create<AppUIState>((set) => ({
-  activeView: 'life-map',
+  activeView: 'my-day',
   activeNodeId: null,
   navHistory: [],
   navForward: [],

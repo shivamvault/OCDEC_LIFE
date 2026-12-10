@@ -188,9 +188,6 @@ export function GoalsVisionView() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif-display text-3xl text-[#1C1917]">Vision Board</h1>
-          <p className="text-xs text-[#8A8279] mt-0.5">
-            Your North Star vision cards paired with actionable milestones and progress tracking
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

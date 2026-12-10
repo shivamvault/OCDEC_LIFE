@@ -457,9 +457,6 @@ function LifeMapCanvas() {
         <div className="pointer-events-auto bg-white/85 backdrop-blur-md border border-[#E6E0D6] rounded-2xl px-4 py-2.5 shadow-[0_4px_16px_-4px_rgba(28,25,23,0.08)] flex items-center gap-3">
           <div>
             <h1 className="text-sm font-semibold text-[#1C1917] tracking-tight">Interactive Life Map</h1>
-            <p className="text-[11px] text-[#8A8279]">
-              Click a node to inspect · Double-click to open dashboard · Drag handles to link
-            </p>
           </div>
           {focusedNode && (
             <button

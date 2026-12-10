@@ -22,9 +22,6 @@ export function CalendarView() {
         <h1 className="font-serif-display text-2xl sm:text-[28px] text-[#1C1917] leading-none tracking-tight">
           Calendar
         </h1>
-        <p className="text-[11px] uppercase tracking-widest text-[#8A8279] font-medium">
-          Schedule, time-blocking &amp; events
-        </p>
       </div>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <MyDayTimeline tasks={tasks} events={events} catMap={catMap} todayStr={todayStr} />

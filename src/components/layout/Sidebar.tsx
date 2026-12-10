@@ -2,7 +2,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarCheck,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -11,16 +10,19 @@ import {
   Network,
   PenTool,
   Plug,
+  Plus,
   Search,
   Settings,
   Square,
   Sun,
   Target,
   Timer,
+  Trash2,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { logTaskTime } from '../../db/actions';
+import { createCategoryNode, deleteLifeNodeCascade, logTaskTime } from '../../db/actions';
 import { db } from '../../db/database';
 import { formatDuration } from '../../services/productivity';
 import { useAppStore } from '../../store/useAppStore';
@@ -49,6 +51,9 @@ export function Sidebar() {
 
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [elapsed, setElapsed] = useState(0);
+  const [addingCat, setAddingCat] = useState(false);
+  const [newCatTitle, setNewCatTitle] = useState('');
+  const [newCatColor, setNewCatColor] = useState('#43647D');
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -129,9 +134,6 @@ export function Sidebar() {
                 Shivam&apos;s OCDEC
               </span>
             </div>
-            <p className="text-[11px] text-[#8A8279] mt-0.5 truncate">
-              Your Life. Your System. Your Control.
-            </p>
           </div>
         )}
         <button
@@ -229,41 +231,113 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* 11 Life Categories */}
+      {/* Life Categories */}
       {!sidebarCollapsed && (
         <div className="flex-1 overflow-y-auto px-2.5 pt-3 pb-2 border-t border-[#E6E0D6]/80 mt-2">
           <div className="px-2 pb-1.5 flex items-center justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A8279]">
-              Life Categories (11)
+              Life Categories ({categories?.length ?? 0})
             </span>
-            <CalendarCheck className="w-3 h-3 text-[#8A8279]" />
+            <button
+              onClick={() => setAddingCat((v) => !v)}
+              title="Add life category"
+              className="p-0.5 rounded text-[#8A8279] hover:text-[#1C1917] hover:bg-[#EAE4DC]/70 transition-colors"
+            >
+              {addingCat ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+            </button>
           </div>
+
+          {addingCat && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCatTitle.trim()) return;
+                const created = await createCategoryNode({
+                  title: newCatTitle.trim(),
+                  color: newCatColor,
+                });
+                setNewCatTitle('');
+                setAddingCat(false);
+                showToast(`Added "${created.title}"`);
+                navigate('category', created.id);
+              }}
+              className="mb-2 p-2 rounded-xl bg-white border border-[#E6E0D6] space-y-2"
+            >
+              <input
+                autoFocus
+                value={newCatTitle}
+                onChange={(e) => setNewCatTitle(e.target.value)}
+                placeholder="New category name..."
+                className="w-full px-2 py-1 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] text-[#1C1917] outline-none focus:border-[#B85D38]"
+              />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  {['#43647D', '#4A7856', '#B85D38', '#B58333', '#A94D4D', '#6B5B7B'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setNewCatColor(c)}
+                      style={{ backgroundColor: c }}
+                      className={`w-3.5 h-3.5 rounded-full ${
+                        newCatColor === c ? 'ring-2 ring-offset-1 ring-[#1C1917]' : ''
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="submit"
+                  className="px-2 py-0.5 rounded-md bg-[#1C1917] text-white text-[10px] font-medium hover:bg-[#322E2A]"
+                >
+                  Add
+                </button>
+              </div>
+            </form>
+          )}
+
           <div className="space-y-0.5">
             {categories?.map((cat) => {
               const isSelected = activeView === 'category' && activeNodeId === cat.id;
               const openCount = taskCountByCat.get(cat.id) ?? 0;
               return (
-                <button
+                <div
                   key={cat.id}
-                  onClick={() => navigate('category', cat.id)}
-                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[12px] transition-colors text-left ${
+                  className={`group/cat flex items-center gap-1 rounded-lg transition-colors ${
                     isSelected
                       ? 'bg-[#FFFFFF] text-[#1C1917] font-medium border border-[#E6E0D6] shadow-2xs'
                       : 'text-[#57534E] hover:bg-[#EAE4DC]/60 hover:text-[#1C1917]'
                   }`}
                 >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: cat.color }}
-                  />
-                  <IconRenderer name={cat.icon} className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                  <span className="truncate flex-1">{cat.title}</span>
-                  {openCount > 0 && (
-                    <span className="text-[10px] font-mono-num text-[#8A8279] px-1">
-                      {openCount}
-                    </span>
-                  )}
-                </button>
+                  <button
+                    onClick={() => navigate('category', cat.id)}
+                    className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-[12px] text-left"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: cat.color }}
+                    />
+                    <IconRenderer name={cat.icon} className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span className="truncate flex-1">{cat.title}</span>
+                    {openCount > 0 && (
+                      <span className="text-[10px] font-mono-num text-[#8A8279] px-1">
+                        {openCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      await deleteLifeNodeCascade(cat.id);
+                      if (activeView === 'category' && activeNodeId === cat.id) {
+                        navigate('my-day');
+                      }
+                      showToast(`Removed "${cat.title}"`);
+                    }}
+                    title={`Remove ${cat.title}`}
+                    className="opacity-0 group-hover/cat:opacity-100 p-1 mr-1 rounded text-[#8A8279] hover:text-[#A94D4D] transition-opacity"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
               );
             })}
           </div>

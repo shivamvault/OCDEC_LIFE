@@ -504,9 +504,6 @@ export function HabitsView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif-display text-3xl text-[#1C1917] leading-tight">Habit Tracker</h1>
-          <p className="text-xs text-[#8A8279] mt-0.5">
-            Compact habit journal · Shift-click any cell to skip or enter custom values
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

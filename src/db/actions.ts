@@ -68,6 +68,66 @@ export async function createSubcategoryNode(params: {
   return node;
 }
 
+export async function createCategoryNode(params: {
+  title: string;
+  icon?: string;
+  color?: string;
+}): Promise<LifeNode> {
+  const existingCats = await db.lifeNodes
+    .where('kind')
+    .equals('category')
+    .filter((n) => !n.deletedAt)
+    .toArray();
+  const root = await db.lifeNodes.get('node-shivam-root');
+  const rootPos = root?.position ?? { x: 0, y: 0 };
+  const idx = existingCats.length;
+  const angle = (idx / Math.max(1, idx + 1)) * Math.PI * 2 - Math.PI / 2;
+  const radius = 340;
+
+  const node: LifeNode = {
+    ...createSyncMeta(),
+    parentId: 'node-shivam-root',
+    kind: 'category',
+    slug: params.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, ''),
+    title: params.title.trim(),
+    description: '',
+    icon: params.icon ?? 'Folder',
+    color: params.color ?? '#43647D',
+    shape: 'rounded',
+    position: {
+      x: Math.round(rootPos.x + Math.cos(angle) * radius),
+      y: Math.round(rootPos.y + Math.sin(angle) * radius),
+    },
+    isExpanded: true,
+    order: idx,
+  };
+
+  const edge: LifeEdge = {
+    ...createSyncMeta(),
+    sourceId: 'node-shivam-root',
+    targetId: node.id,
+    isHierarchical: true,
+  };
+
+  await db.transaction('rw', [db.lifeNodes, db.lifeEdges], async () => {
+    await db.lifeNodes.add(node);
+    await db.lifeEdges.add(edge);
+  });
+
+  pushHistory({
+    label: `Add category "${node.title}"`,
+    mutations: [
+      { table: 'lifeNodes', id: node.id, before: null, after: node },
+      { table: 'lifeEdges', id: edge.id, before: null, after: edge },
+    ],
+  });
+
+  return node;
+}
+
 export async function updateLifeNode(
   nodeId: string,
   updates: Partial<Pick<LifeNode, 'title' | 'description' | 'icon' | 'color' | 'shape' | 'position' | 'isExpanded'>>
