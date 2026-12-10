@@ -19,6 +19,7 @@ import { TaskManagerView } from './components/tasks/TaskManagerView';
 import { db } from './db/database';
 import { ensureSeeded } from './db/seed';
 import { performRedo, performUndo } from './services/historyManager';
+import { runAutoBackup } from './services/syncEngine';
 import { useAppStore } from './store/useAppStore';
 
 export function App() {
@@ -71,6 +72,26 @@ export function App() {
     checkDueTasks();
     const timer = setInterval(checkDueTasks, 60_000);
     return () => clearInterval(timer);
+  }, [ready]);
+
+  // Automatic rolling local backup (on load, every 5 min, and before unload)
+  useEffect(() => {
+    if (!ready) return;
+    const startupTimer = setTimeout(() => {
+      runAutoBackup(db);
+    }, 3000);
+    const intervalTimer = setInterval(() => {
+      runAutoBackup(db);
+    }, 5 * 60_000);
+    const onBeforeUnload = () => {
+      runAutoBackup(db);
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      clearTimeout(startupTimer);
+      clearInterval(intervalTimer);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
   }, [ready]);
 
   useEffect(() => {

@@ -6,6 +6,7 @@ import type {
   CategoryNote,
   FileReference,
   FinanceTransaction,
+  FocusSession,
   Goal,
   Habit,
   HabitDayLog,
@@ -18,6 +19,7 @@ import type {
   TaskItem,
   TaskPriority,
   TaskStatus,
+  TreeSpecies,
 } from '../types/models';
 
 function touch<T extends { version: number; updatedAt: string; syncStatus: string }>(record: T): T {
@@ -797,4 +799,28 @@ export async function saveJournalEntry(params: {
     ...params,
   };
   await db.journalEntries.add(entry);
+}
+
+export async function recordFocusSession(params: {
+  taskId?: string;
+  taskTitle?: string;
+  species: TreeSpecies;
+  durationMinutes: number;
+  completed: boolean;
+  dateStr: string;
+  startedAtMs: number;
+}): Promise<FocusSession> {
+  const session: FocusSession = {
+    ...createSyncMeta(),
+    taskId: params.taskId,
+    taskTitle: params.taskTitle,
+    species: params.species,
+    durationMinutes: params.durationMinutes,
+    completed: params.completed,
+    dateStr: params.dateStr,
+    startedAt: new Date(params.startedAtMs).toISOString(),
+    endedAt: new Date().toISOString(),
+  };
+  await db.focusSessions.add(session);
+  return session;
 }

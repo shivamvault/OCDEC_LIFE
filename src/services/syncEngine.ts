@@ -16,14 +16,25 @@ export interface OcdecBackupPayload {
     calendarEvents: unknown[];
     transactions?: unknown[];
     journalEntries?: unknown[];
+    focusSessions?: unknown[];
     settings: unknown[];
   };
 }
 
 const SIMULATED_CLOUD_KEY = 'ocdec_simulated_cloud_snapshot';
+const AUTO_BACKUP_KEY = 'ocdec_auto_backups';
+
+export interface AutoBackupSnapshot {
+  id: string;
+  createdAt: string;
+  taskCount: number;
+  eventCount: number;
+  treeCount: number;
+  payload: OcdecBackupPayload;
+}
 
 export async function exportAllData(database: OcdecDatabase, userId = 'shivam-local'): Promise<OcdecBackupPayload> {
-  const [lifeNodes, lifeEdges, tasks, goals, habits, notes, files, calendarEvents, transactions, journalEntries, settings] =
+  const [lifeNodes, lifeEdges, tasks, goals, habits, notes, files, calendarEvents, transactions, journalEntries, focusSessions, settings] =
     await Promise.all([
       database.lifeNodes.toArray(),
       database.lifeEdges.toArray(),
@@ -35,6 +46,7 @@ export async function exportAllData(database: OcdecDatabase, userId = 'shivam-lo
       database.calendarEvents.toArray(),
       database.transactions.toArray(),
       database.journalEntries.toArray(),
+      database.focusSessions.toArray(),
       database.settings.toArray(),
     ]);
 
@@ -42,7 +54,7 @@ export async function exportAllData(database: OcdecDatabase, userId = 'shivam-lo
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     userId,
-    data: { lifeNodes, lifeEdges, tasks, goals, habits, notes, files, calendarEvents, transactions, journalEntries, settings },
+    data: { lifeNodes, lifeEdges, tasks, goals, habits, notes, files, calendarEvents, transactions, journalEntries, focusSessions, settings },
   };
 }
 
@@ -64,6 +76,7 @@ export async function restoreAllData(database: OcdecDatabase, payload: OcdecBack
       database.calendarEvents,
       database.transactions,
       database.journalEntries,
+      database.focusSessions,
       database.settings,
       database.syncConflicts,
     ],
@@ -79,6 +92,7 @@ export async function restoreAllData(database: OcdecDatabase, payload: OcdecBack
         database.calendarEvents.clear(),
         database.transactions.clear(),
         database.journalEntries.clear(),
+        database.focusSessions.clear(),
         database.settings.clear(),
         database.syncConflicts.clear(),
       ]);
@@ -94,9 +108,48 @@ export async function restoreAllData(database: OcdecDatabase, payload: OcdecBack
       if (d.calendarEvents?.length) await database.calendarEvents.bulkPut(d.calendarEvents as never[]);
       if (d.transactions?.length) await database.transactions.bulkPut(d.transactions as never[]);
       if (d.journalEntries?.length) await database.journalEntries.bulkPut(d.journalEntries as never[]);
+      if (d.focusSessions?.length) await database.focusSessions.bulkPut(d.focusSessions as never[]);
       if (d.settings?.length) await database.settings.bulkPut(d.settings as never[]);
     }
   );
+}
+
+export function getAutoBackupSnapshots(): AutoBackupSnapshot[] {
+  try {
+    const raw = localStorage.getItem(AUTO_BACKUP_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function runAutoBackup(database: OcdecDatabase): Promise<AutoBackupSnapshot | null> {
+  try {
+    const payload = await exportAllData(database);
+    const snap: AutoBackupSnapshot = {
+      id: `auto-${Date.now()}`,
+      createdAt: payload.exportedAt,
+      taskCount: payload.data.tasks.length,
+      eventCount: payload.data.calendarEvents.length,
+      treeCount: payload.data.focusSessions?.length ?? 0,
+      payload,
+    };
+    const existing = getAutoBackupSnapshots();
+    const next = [snap, ...existing].slice(0, 3);
+    localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(next));
+    return snap;
+  } catch {
+    return null;
+  }
+}
+
+export async function restoreAutoBackup(database: OcdecDatabase, snapshotId: string): Promise<boolean> {
+  const found = getAutoBackupSnapshots().find((s) => s.id === snapshotId);
+  if (!found) return false;
+  await restoreAllData(database, found.payload);
+  return true;
 }
 
 type SyncTableName =

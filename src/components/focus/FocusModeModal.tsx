@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { format, subDays } from 'date-fns';
 import {
+  Award,
   Coffee,
+  Flame,
   GripHorizontal,
   Maximize2,
   Minimize2,
@@ -9,20 +12,105 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Sprout,
   Square,
   Timer,
+  Trees,
+  Trophy,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { logTaskTime } from '../../db/actions';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { logTaskTime, recordFocusSession } from '../../db/actions';
 import { db } from '../../db/database';
 import { formatDuration } from '../../services/productivity';
 import { useAppStore } from '../../store/useAppStore';
+import type { TreeSpecies } from '../../types/models';
 
 type FocusLayoutMode = 'modal' | 'fullscreen' | 'floating';
+type FocusTab = 'timer' | 'forest' | 'leaderboard';
 
 const FOCUS_PRESETS = [15, 25, 45, 60, 90];
 const BREAK_PRESETS = [5, 10, 15];
+
+const TREE_SPECIES: Array<{
+  id: TreeSpecies;
+  label: string;
+  canopy: string;
+  accent: string;
+}> = [
+  { id: 'oak', label: 'Oak', canopy: '#4A7856', accent: '#6CA17A' },
+  { id: 'pine', label: 'Pine', canopy: '#2F684E', accent: '#4C9172' },
+  { id: 'cherry', label: 'Cherry', canopy: '#D47B92', accent: '#F2A7BA' },
+  { id: 'bonsai', label: 'Bonsai', canopy: '#688B58', accent: '#8FB57D' },
+  { id: 'cedar', label: 'Cedar', canopy: '#3F766C', accent: '#62A397' },
+];
+
+const BENCHMARK_PEERS = [
+  { id: 'peer-1', name: 'Aarav M.', minutes: 620, trees: 21, streak: 9 },
+  { id: 'peer-2', name: 'Diya K.', minutes: 450, trees: 16, streak: 6 },
+  { id: 'peer-3', name: 'Kabir R.', minutes: 285, trees: 10, streak: 4 },
+  { id: 'peer-4', name: 'Meera S.', minutes: 150, trees: 5, streak: 2 },
+];
+
+function TreeSvg({
+  species,
+  stage,
+  withered = false,
+  size = 64,
+}: {
+  species: TreeSpecies;
+  stage: 0 | 1 | 2 | 3; // 0: seed, 1: sprout, 2: young, 3: full tree
+  withered?: boolean;
+  size?: number;
+}) {
+  const palette = TREE_SPECIES.find((s) => s.id === species) ?? TREE_SPECIES[0];
+  const canopy = withered ? '#78716C' : palette.canopy;
+  const accent = withered ? '#A8A29E' : palette.accent;
+  const trunk = withered ? '#57534E' : '#7C5A3C';
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 80 80" className="shrink-0">
+      {/* Ground */}
+      <ellipse cx="40" cy="70" rx="22" ry="4.5" fill="rgba(255,255,255,0.10)" />
+      {stage === 0 && (
+        <ellipse cx="40" cy="65" rx="5" ry="7" fill="#A67C52" />
+      )}
+      {stage === 1 && (
+        <g>
+          <path d="M40 68 V52" stroke={trunk} strokeWidth="3" strokeLinecap="round" />
+          <path d="M40 55 C33 49 28 50 28 55 C32 58 37 58 40 55Z" fill={canopy} />
+          <path d="M40 52 C47 46 52 47 52 52 C48 55 43 55 40 52Z" fill={accent} />
+        </g>
+      )}
+      {stage === 2 && (
+        <g>
+          <path d="M40 68 V42" stroke={trunk} strokeWidth="4.5" strokeLinecap="round" />
+          <circle cx="40" cy="36" r="14" fill={canopy} />
+          <circle cx="34" cy="32" r="9" fill={accent} opacity="0.65" />
+        </g>
+      )}
+      {stage === 3 && (
+        <g>
+          <path d="M40 69 V38" stroke={trunk} strokeWidth="6" strokeLinecap="round" />
+          <path d="M40 50 L31 42 M40 46 L49 39" stroke={trunk} strokeWidth="3" strokeLinecap="round" />
+          {species === 'pine' || species === 'cedar' ? (
+            <>
+              <polygon points="40,12 20,38 60,38" fill={accent} />
+              <polygon points="40,22 16,52 64,52" fill={canopy} />
+            </>
+          ) : (
+            <>
+              <circle cx="28" cy="36" r="13" fill={canopy} />
+              <circle cx="52" cy="36" r="13" fill={canopy} />
+              <circle cx="40" cy="24" r="16" fill={canopy} />
+              <circle cx="35" cy="21" r="10" fill={accent} opacity="0.6" />
+            </>
+          )}
+        </g>
+      )}
+    </svg>
+  );
+}
 
 function playCompletionChime() {
   try {
@@ -42,7 +130,7 @@ function playCompletionChime() {
     osc.start();
     osc.stop(ctx.currentTime + 0.6);
   } catch {
-    // AudioContext optional in headless environments
+    // AudioContext optional
   }
 }
 
@@ -51,8 +139,16 @@ export function FocusModeModal() {
   const tasks =
     useLiveQuery(() => db.tasks.filter((t) => !t.deletedAt && t.status !== 'done').toArray(), []) ??
     [];
+  const focusSessions =
+    useLiveQuery(
+      () => db.focusSessions.filter((s) => !s.deletedAt).reverse().sortBy('endedAt'),
+      []
+    ) ?? [];
+  const settings = useLiveQuery(() => db.settings.get('default-settings'), []);
 
+  const [tab, setTab] = useState<FocusTab>('timer');
   const [mode, setMode] = useState<'focus' | 'break'>('focus');
+  const [species, setSpecies] = useState<TreeSpecies>('oak');
   const [focusMinutes, setFocusMinutes] = useState(25);
   const [breakMinutes, setBreakMinutes] = useState(5);
   const [selectedTaskId, setSelectedTaskId] = useState('');
@@ -60,8 +156,8 @@ export function FocusModeModal() {
   const [running, setRunning] = useState(false);
   const [sessionStartMs, setSessionStartMs] = useState<number | null>(null);
   const [layoutMode, setLayoutMode] = useState<FocusLayoutMode>('modal');
+  const [pipWindow, setPipWindow] = useState<Window | null>(null);
 
-  // Floating position (draggable offset from bottom-right)
   const [floatPos, setFloatPos] = useState<{ x: number; y: number } | null>(null);
   const studioRef = useRef<HTMLDivElement | null>(null);
 
@@ -73,6 +169,8 @@ export function FocusModeModal() {
 
   const activeMinutes = mode === 'focus' ? focusMinutes : breakMinutes;
   const totalSeconds = Math.max(60, activeMinutes * 60);
+  const selectedTask = tasks.find((t) => t.id === selectedTaskId);
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   useEffect(() => {
     if (!running) return;
@@ -81,9 +179,21 @@ export function FocusModeModal() {
         if (prev <= 1) {
           setRunning(false);
           playCompletionChime();
-          if (mode === 'focus' && selectedTaskId && sessionStartMs) {
-            logTaskTime(selectedTaskId, totalSeconds, sessionStartMs).then(() => {
-              showToast(`Focus complete! Logged ${activeMinutes}m to task.`);
+          const startMs = sessionStartMs ?? Date.now() - totalSeconds * 1000;
+          if (mode === 'focus') {
+            if (selectedTaskId) {
+              logTaskTime(selectedTaskId, totalSeconds, startMs).catch(() => undefined);
+            }
+            recordFocusSession({
+              taskId: selectedTaskId || undefined,
+              taskTitle: selectedTask?.title,
+              species,
+              durationMinutes: activeMinutes,
+              completed: true,
+              dateStr: format(new Date(), 'yyyy-MM-dd'),
+              startedAtMs: startMs,
+            }).then(() => {
+              showToast(`Tree grown! Logged ${activeMinutes}m to your Forest.`);
             });
           } else {
             showToast('Break complete! Ready for next focus block.');
@@ -94,18 +204,68 @@ export function FocusModeModal() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [running, mode, selectedTaskId, sessionStartMs, totalSeconds, activeMinutes, showToast]);
+  }, [
+    running,
+    mode,
+    selectedTaskId,
+    selectedTask?.title,
+    species,
+    sessionStartMs,
+    totalSeconds,
+    activeMinutes,
+    showToast,
+  ]);
 
-  // Sync browser fullscreen state
-  useEffect(() => {
-    const onFsChange = () => {
-      if (!document.fullscreenElement && layoutMode === 'fullscreen') {
-        // Keep fullscreen layout inside app if user exited native FS, or stay as is
-      }
+  // Compute Forest stats & streak
+  const forestStats = useMemo(() => {
+    const healthy = focusSessions.filter((s) => s.completed);
+    const totalMinutes = healthy.reduce((sum, s) => sum + s.durationMinutes, 0);
+    const daySet = new Set(healthy.map((s) => s.dateStr));
+    let streak = 0;
+    let cursor = daySet.has(todayStr) ? new Date() : subDays(new Date(), 1);
+    while (daySet.has(format(cursor, 'yyyy-MM-dd'))) {
+      streak++;
+      cursor = subDays(cursor, 1);
+    }
+    return {
+      healthyCount: healthy.length,
+      witheredCount: focusSessions.length - healthy.length,
+      totalMinutes,
+      streak,
     };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, [layoutMode]);
+  }, [focusSessions, todayStr]);
+
+  const leaderboardEntries = useMemo(() => {
+    const me = {
+      id: 'me',
+      name: `${settings?.userName ?? 'Shivam'} (You)`,
+      minutes: forestStats.totalMinutes,
+      trees: forestStats.healthyCount,
+      streak: forestStats.streak,
+      isMe: true,
+    };
+    return [
+      me,
+      ...BENCHMARK_PEERS.map((p) => ({ ...p, isMe: false })),
+    ].sort((a, b) => b.minutes - a.minutes || b.trees - a.trees);
+  }, [settings?.userName, forestStats]);
+
+  // Update OS-level Document Picture-in-Picture window when active
+  useEffect(() => {
+    if (!pipWindow || pipWindow.closed) return;
+    const minsStr = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+    const secsStr = String(secondsLeft % 60).padStart(2, '0');
+    const pct = Math.min(100, Math.max(0, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100)));
+
+    const timeEl = pipWindow.document.getElementById('ocdec-pip-time');
+    const barEl = pipWindow.document.getElementById('ocdec-pip-bar');
+    const btnEl = pipWindow.document.getElementById('ocdec-pip-toggle');
+    const taskEl = pipWindow.document.getElementById('ocdec-pip-task');
+    if (timeEl) timeEl.textContent = `${minsStr}:${secsStr}`;
+    if (barEl) barEl.style.width = `${pct}%`;
+    if (btnEl) btnEl.textContent = running ? 'Pause' : 'Start';
+    if (taskEl) taskEl.textContent = selectedTask?.title ?? (mode === 'focus' ? 'Deep Focus' : 'Break');
+  }, [pipWindow, secondsLeft, totalSeconds, running, selectedTask?.title, mode]);
 
   if (!focusModalOpen) return null;
 
@@ -115,7 +275,8 @@ export function FocusModeModal() {
     100,
     Math.max(0, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100))
   );
-  const selectedTask = tasks.find((t) => t.id === selectedTaskId);
+  const treeStage: 0 | 1 | 2 | 3 =
+    progressPct >= 85 ? 3 : progressPct >= 50 ? 2 : progressPct >= 15 ? 1 : 0;
 
   const applyMinutes = (nextMins: number) => {
     const clamped = Math.max(1, Math.min(180, Math.round(nextMins)));
@@ -143,13 +304,85 @@ export function FocusModeModal() {
   };
 
   const handleFinishEarly = async () => {
-    setRunning(false);
     const spent = totalSeconds - secondsLeft;
-    if (mode === 'focus' && selectedTaskId && spent >= 5 && sessionStartMs) {
-      await logTaskTime(selectedTaskId, spent, sessionStartMs);
-      showToast(`Logged ${formatDuration(spent)} to task`);
+    setRunning(false);
+    if (mode === 'focus' && spent >= 5 && sessionStartMs) {
+      if (selectedTaskId) {
+        await logTaskTime(selectedTaskId, spent, sessionStartMs);
+      }
+      if (spent < totalSeconds) {
+        await recordFocusSession({
+          taskId: selectedTaskId || undefined,
+          taskTitle: selectedTask?.title,
+          species,
+          durationMinutes: Math.max(1, Math.round(spent / 60)),
+          completed: false,
+          dateStr: todayStr,
+          startedAtMs: sessionStartMs,
+        });
+        showToast(`Logged ${formatDuration(spent)} (withered tree recorded)`);
+      }
     }
     setSecondsLeft(totalSeconds);
+  };
+
+  const enterFloatingOverAllApps = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen?.();
+    } catch {
+      // ignore
+    }
+
+    const docPip = (
+      window as unknown as {
+        documentPictureInPicture?: {
+          requestWindow: (opts: { width: number; height: number }) => Promise<Window>;
+        };
+      }
+    ).documentPictureInPicture;
+
+    if (docPip) {
+      try {
+        const win = await docPip.requestWindow({ width: 310, height: 168 });
+        win.document.body.innerHTML = `
+          <div style="font-family:system-ui,-apple-system,sans-serif;background:#191613;color:#FAF8F5;height:100vh;margin:0;padding:14px 16px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#A8A29E;">OCDEC Forest Focus</span>
+              <button id="ocdec-pip-expand" style="background:rgba(255,255,255,0.1);color:#FAF8F5;border:none;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">Studio</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div id="ocdec-pip-time" style="font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1;">${mins}:${secs}</div>
+                <div id="ocdec-pip-task" style="font-size:11px;color:#C7BFB4;margin-top:4px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${selectedTask?.title ?? 'Deep Focus'}</div>
+              </div>
+              <button id="ocdec-pip-toggle" style="background:#D97757;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;">${running ? 'Pause' : 'Start'}</button>
+            </div>
+            <div style="height:4px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden;">
+              <div id="ocdec-pip-bar" style="height:100%;width:${progressPct}%;background:#D97757;transition:width 0.4s;"></div>
+            </div>
+          </div>
+        `;
+        win.document.body.style.margin = '0';
+        win.document.getElementById('ocdec-pip-toggle')?.addEventListener('click', () => {
+          handleToggleRun();
+        });
+        win.document.getElementById('ocdec-pip-expand')?.addEventListener('click', () => {
+          win.close();
+          setPipWindow(null);
+          setLayoutMode('modal');
+        });
+        win.addEventListener('pagehide', () => {
+          setPipWindow(null);
+        });
+        setPipWindow(win);
+        setLayoutMode('floating');
+        showToast('Floating over all windows (Picture-in-Picture)');
+        return;
+      } catch {
+        // Fall through to in-app floating widget
+      }
+    }
+    setLayoutMode('floating');
   };
 
   const enterFullscreen = async () => {
@@ -159,15 +392,13 @@ export function FocusModeModal() {
         await (studioRef.current ?? document.documentElement).requestFullscreen?.();
       }
     } catch {
-      // Fallback to CSS full-viewport overlay if browser blocks requestFullscreen
+      // Fallback to CSS full-viewport overlay
     }
   };
 
   const exitFullscreenTo = async (target: FocusLayoutMode) => {
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen?.();
-      }
+      if (document.fullscreenElement) await document.exitFullscreen?.();
     } catch {
       // Ignore
     }
@@ -176,12 +407,12 @@ export function FocusModeModal() {
 
   const handleClose = async () => {
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen?.();
-      }
+      if (pipWindow && !pipWindow.closed) pipWindow.close();
+      if (document.fullscreenElement) await document.exitFullscreen?.();
     } catch {
       // Ignore
     }
+    setPipWindow(null);
     setLayoutMode('modal');
     setFocusModalOpen(false);
   };
@@ -226,16 +457,17 @@ export function FocusModeModal() {
         >
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E6E0D6]">
             <GripHorizontal className="w-3.5 h-3.5 text-[#8A8279]" />
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: accentHex }}
-            />
-            <span>{mode === 'focus' ? 'Deep Focus' : 'Break'}</span>
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentHex }} />
+            <span>{pipWindow ? 'Floating (All Apps)' : 'Forest Focus'}</span>
           </div>
 
           <div className="flex items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
             <button
-              onClick={() => setLayoutMode('modal')}
+              onClick={() => {
+                if (pipWindow && !pipWindow.closed) pipWindow.close();
+                setPipWindow(null);
+                setLayoutMode('modal');
+              }}
               title="Expand Focus Studio"
               className="p-1 rounded-md text-[#A8A29E] hover:text-white hover:bg-white/10 transition-colors"
             >
@@ -253,15 +485,18 @@ export function FocusModeModal() {
 
         <div className="p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <div>
-              <div className="font-mono-num text-2xl font-semibold tracking-tight">
-                {mins}:{secs}
-              </div>
-              {selectedTask && mode === 'focus' && (
-                <div className="text-[11px] text-[#A8A29E] truncate max-w-[140px]">
-                  {selectedTask.title}
+            <div className="flex items-center gap-2">
+              <TreeSvg species={species} stage={treeStage} size={36} />
+              <div>
+                <div className="font-mono-num text-2xl font-semibold tracking-tight leading-none">
+                  {mins}:{secs}
                 </div>
-              )}
+                {selectedTask && mode === 'focus' && (
+                  <div className="text-[11px] text-[#A8A29E] truncate max-w-[115px] mt-1">
+                    {selectedTask.title}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -279,7 +514,7 @@ export function FocusModeModal() {
               </button>
               <button
                 onClick={handleFinishEarly}
-                title="Log & Reset"
+                title="Stop & Reset"
                 className="p-2 rounded-xl bg-white/8 hover:bg-white/14 text-[#E6E0D6] transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -301,8 +536,8 @@ export function FocusModeModal() {
   // ================= MODAL & FULLSCREEN STUDIO =================
   const isFullscreen = layoutMode === 'fullscreen';
   const presets = mode === 'focus' ? FOCUS_PRESETS : BREAK_PRESETS;
-  const ringRadius = isFullscreen ? 114 : 78;
-  const ringSize = isFullscreen ? 260 : 184;
+  const ringRadius = isFullscreen ? 114 : 76;
+  const ringSize = isFullscreen ? 260 : 180;
   const ringCircumference = 2 * Math.PI * ringRadius;
 
   return (
@@ -311,31 +546,34 @@ export function FocusModeModal() {
       style={{
         background:
           mode === 'focus'
-            ? 'radial-gradient(circle at 50% 25%, rgba(184, 93, 56, 0.24), rgba(20, 18, 16, 0.94) 65%)'
-            : 'radial-gradient(circle at 50% 25%, rgba(74, 120, 86, 0.24), rgba(20, 18, 16, 0.94) 65%)',
+            ? 'radial-gradient(circle at 50% 20%, rgba(74, 120, 86, 0.25), rgba(20, 18, 16, 0.95) 68%)'
+            : 'radial-gradient(circle at 50% 20%, rgba(95, 154, 110, 0.25), rgba(20, 18, 16, 0.95) 68%)',
       }}
       className={`fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center ${
         isFullscreen ? 'p-6 sm:p-10' : 'p-4'
       }`}
     >
       <div
-        className={`animate-modal-pop text-[#FAF8F5] border border-white/12 shadow-2xl transition-all ${
+        className={`animate-modal-pop text-[#FAF8F5] border border-white/12 shadow-2xl transition-all max-h-[92vh] overflow-y-auto ${
           isFullscreen
-            ? 'w-full max-w-2xl rounded-3xl bg-[#191613]/80 backdrop-blur-xl p-8 sm:p-10 space-y-7'
-            : 'w-full max-w-md rounded-3xl bg-[#191613]/92 backdrop-blur-xl p-6 space-y-5'
+            ? 'w-full max-w-2xl rounded-3xl bg-[#191613]/85 backdrop-blur-xl p-8 sm:p-10 space-y-6'
+            : 'w-full max-w-lg rounded-3xl bg-[#191613]/94 backdrop-blur-xl p-6 space-y-4'
         }`}
       >
         {/* Top Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#FAF8F5]">
-            <Timer className="w-4 h-4" style={{ color: accentHex }} />
-            <span>Deep Focus Studio</span>
+            <Trees className="w-4 h-4 text-[#5F9A6E]" />
+            <span>Forest Focus Studio</span>
+            <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-white/8 text-[#C7BFB4]">
+              {forestStats.healthyCount} trees · {forestStats.streak}d streak
+            </span>
           </div>
 
           <div className="flex items-center gap-1">
             <button
-              onClick={() => exitFullscreenTo('floating')}
-              title="Float mini timer"
+              onClick={enterFloatingOverAllApps}
+              title="Float over all apps (Picture-in-Picture)"
               className="p-1.5 rounded-lg text-[#A8A29E] hover:text-white hover:bg-white/10 transition-colors"
             >
               <PictureInPicture2 className="w-4 h-4" />
@@ -361,178 +599,324 @@ export function FocusModeModal() {
           </div>
         </div>
 
-        {/* Mode Switch */}
-        <div className="grid grid-cols-2 gap-2 bg-white/[0.06] p-1 rounded-xl border border-white/8">
+        {/* Studio Tabs: Timer | My Forest | Leaderboard */}
+        <div className="grid grid-cols-3 gap-1 bg-white/[0.06] p-1 rounded-xl border border-white/8 text-xs">
           <button
-            onClick={() => switchMode('focus')}
-            className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              mode === 'focus'
-                ? 'bg-white text-[#1C1917] shadow-xs'
-                : 'text-[#C7BFB4] hover:text-white'
+            onClick={() => setTab('timer')}
+            className={`py-1.5 rounded-lg font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'timer' ? 'bg-white text-[#1C1917]' : 'text-[#C7BFB4] hover:text-white'
             }`}
           >
-            Focus ({focusMinutes}m)
+            <Timer className="w-3.5 h-3.5" />
+            Timer
           </button>
           <button
-            onClick={() => switchMode('break')}
-            className={`py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors ${
-              mode === 'break'
-                ? 'bg-white text-[#1C1917] shadow-xs'
-                : 'text-[#C7BFB4] hover:text-white'
+            onClick={() => setTab('forest')}
+            className={`py-1.5 rounded-lg font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'forest' ? 'bg-white text-[#1C1917]' : 'text-[#C7BFB4] hover:text-white'
             }`}
           >
-            <Coffee className="w-3.5 h-3.5" />
-            Break ({breakMinutes}m)
+            <Sprout className="w-3.5 h-3.5" />
+            My Forest ({forestStats.healthyCount})
+          </button>
+          <button
+            onClick={() => setTab('leaderboard')}
+            className={`py-1.5 rounded-lg font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'leaderboard' ? 'bg-white text-[#1C1917]' : 'text-[#C7BFB4] hover:text-white'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            Leaderboard
           </button>
         </div>
 
-        {/* Duration Manager (Presets + Custom Minutes) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-white/[0.04] border border-white/8 rounded-2xl px-3 py-2">
-          <div className="flex flex-wrap items-center gap-1">
-            {presets.map((p) => (
+        {/* ================= TAB 1: TIMER ================= */}
+        {tab === 'timer' && (
+          <>
+            <div className="grid grid-cols-2 gap-2 bg-white/[0.05] p-1 rounded-xl border border-white/8">
               <button
-                key={p}
-                disabled={running}
-                onClick={() => applyMinutes(p)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono-num transition-colors disabled:opacity-45 ${
-                  activeMinutes === p
-                    ? 'bg-white text-[#1C1917] font-semibold'
-                    : 'text-[#C7BFB4] hover:bg-white/10 hover:text-white'
+                onClick={() => switchMode('focus')}
+                className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  mode === 'focus'
+                    ? 'bg-white text-[#1C1917] shadow-xs'
+                    : 'text-[#C7BFB4] hover:text-white'
                 }`}
               >
-                {p}m
+                Plant Tree ({focusMinutes}m)
               </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              disabled={running}
-              onClick={() => applyMinutes(activeMinutes - 5)}
-              title="-5 minutes"
-              className="p-1 rounded-lg bg-white/8 hover:bg-white/14 text-[#E6E0D6] disabled:opacity-40"
-            >
-              <Minus className="w-3 h-3" />
-            </button>
-            <input
-              type="number"
-              min={1}
-              max={180}
-              disabled={running}
-              value={activeMinutes}
-              onChange={(e) => applyMinutes(Number(e.target.value) || 1)}
-              aria-label="Custom duration in minutes"
-              className="w-12 text-center py-0.5 rounded-lg bg-white/10 border border-white/12 text-xs font-mono-num text-white outline-none focus:border-[#D97757] disabled:opacity-50"
-            />
-            <button
-              disabled={running}
-              onClick={() => applyMinutes(activeMinutes + 5)}
-              title="+5 minutes"
-              className="p-1 rounded-lg bg-white/8 hover:bg-white/14 text-[#E6E0D6] disabled:opacity-40"
-            >
-              <Plus className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Countdown Ring */}
-        <div className="py-1 flex flex-col items-center justify-center">
-          <div
-            style={{ width: `${ringSize}px`, height: `${ringSize}px` }}
-            className="relative flex items-center justify-center"
-          >
-            <svg
-              className="-rotate-90"
-              width={ringSize}
-              height={ringSize}
-              viewBox={`0 0 ${ringSize} ${ringSize}`}
-            >
-              <circle
-                cx={ringSize / 2}
-                cy={ringSize / 2}
-                r={ringRadius}
-                fill="none"
-                stroke="rgba(255,255,255,0.09)"
-                strokeWidth={isFullscreen ? 10 : 8}
-              />
-              <circle
-                cx={ringSize / 2}
-                cy={ringSize / 2}
-                r={ringRadius}
-                fill="none"
-                stroke={accentHex}
-                strokeWidth={isFullscreen ? 10 : 8}
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringCircumference * (1 - progressPct / 100)}
-                className="transition-all duration-700 ease-out"
-              />
-            </svg>
-            <div className="absolute text-center">
-              <div
-                className={`font-mono-num font-semibold text-[#FAF8F5] tracking-tight ${
-                  isFullscreen ? 'text-6xl' : 'text-4xl'
+              <button
+                onClick={() => switchMode('break')}
+                className={`py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors ${
+                  mode === 'break'
+                    ? 'bg-white text-[#1C1917] shadow-xs'
+                    : 'text-[#C7BFB4] hover:text-white'
                 }`}
               >
-                {mins}:{secs}
+                <Coffee className="w-3.5 h-3.5" />
+                Break ({breakMinutes}m)
+              </button>
+            </div>
+
+            {/* Duration Presets & Custom Input */}
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-white/[0.04] border border-white/8 rounded-2xl px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {presets.map((p) => (
+                  <button
+                    key={p}
+                    disabled={running}
+                    onClick={() => applyMinutes(p)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-mono-num transition-colors disabled:opacity-45 ${
+                      activeMinutes === p
+                        ? 'bg-white text-[#1C1917] font-semibold'
+                        : 'text-[#C7BFB4] hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {p}m
+                  </button>
+                ))}
               </div>
-              <div className="text-[10px] uppercase tracking-widest text-[#A8A29E] mt-1.5">
-                {mode === 'focus' ? 'Deep Focus' : 'Recovery'}
+
+              <div className="flex items-center gap-1">
+                <button
+                  disabled={running}
+                  onClick={() => applyMinutes(activeMinutes - 5)}
+                  className="p-1 rounded-lg bg-white/8 hover:bg-white/14 text-[#E6E0D6] disabled:opacity-40"
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={180}
+                  disabled={running}
+                  value={activeMinutes}
+                  onChange={(e) => applyMinutes(Number(e.target.value) || 1)}
+                  className="w-12 text-center py-0.5 rounded-lg bg-white/10 border border-white/12 text-xs font-mono-num text-white outline-none disabled:opacity-50"
+                />
+                <button
+                  disabled={running}
+                  onClick={() => applyMinutes(activeMinutes + 5)}
+                  className="p-1 rounded-lg bg-white/8 hover:bg-white/14 text-[#E6E0D6] disabled:opacity-40"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Linked Task */}
-        {mode === 'focus' && (
-          <div>
-            <label className="block text-[11px] font-medium text-[#A8A29E] mb-1.5">
-              Log Focus Time To Task
-            </label>
-            <select
-              value={selectedTaskId}
-              onChange={(e) => setSelectedTaskId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-white/12 text-xs bg-white/[0.06] text-[#FAF8F5] outline-none focus:border-[#D97757]"
-            >
-              {tasks.length === 0 ? (
-                <option value="" className="bg-[#1C1917]">
-                  No active tasks (timer only)
-                </option>
-              ) : (
-                tasks.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-[#1C1917]">
-                    {t.title}
-                  </option>
-                ))
-              )}
-            </select>
+            {/* Tree Species Selector */}
+            {mode === 'focus' && (
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="text-[11px] text-[#A8A29E]">Tree Species</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {TREE_SPECIES.map((sp) => (
+                    <button
+                      key={sp.id}
+                      disabled={running}
+                      onClick={() => setSpecies(sp.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors disabled:opacity-50 ${
+                        species === sp.id
+                          ? 'bg-white/15 border-white/40 text-white font-medium'
+                          : 'bg-white/[0.03] border-white/8 text-[#A8A29E] hover:text-white'
+                      }`}
+                    >
+                      {sp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Growing Tree + Countdown Ring */}
+            <div className="py-1 flex flex-col items-center justify-center">
+              <div
+                style={{ width: `${ringSize}px`, height: `${ringSize}px` }}
+                className="relative flex items-center justify-center"
+              >
+                <svg
+                  className="-rotate-90"
+                  width={ringSize}
+                  height={ringSize}
+                  viewBox={`0 0 ${ringSize} ${ringSize}`}
+                >
+                  <circle
+                    cx={ringSize / 2}
+                    cy={ringSize / 2}
+                    r={ringRadius}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.09)"
+                    strokeWidth={isFullscreen ? 10 : 8}
+                  />
+                  <circle
+                    cx={ringSize / 2}
+                    cy={ringSize / 2}
+                    r={ringRadius}
+                    fill="none"
+                    stroke={accentHex}
+                    strokeWidth={isFullscreen ? 10 : 8}
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringCircumference * (1 - progressPct / 100)}
+                    className="transition-all duration-700 ease-out"
+                  />
+                </svg>
+                <div className="absolute flex flex-col items-center text-center">
+                  {mode === 'focus' && (
+                    <TreeSvg
+                      species={species}
+                      stage={treeStage}
+                      size={isFullscreen ? 72 : 48}
+                    />
+                  )}
+                  <div
+                    className={`font-mono-num font-semibold text-[#FAF8F5] tracking-tight leading-none mt-1 ${
+                      isFullscreen ? 'text-5xl' : 'text-3xl'
+                    }`}
+                  >
+                    {mins}:{secs}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {mode === 'focus' && (
+              <div>
+                <select
+                  value={selectedTaskId}
+                  onChange={(e) => setSelectedTaskId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-white/12 text-xs bg-white/[0.06] text-[#FAF8F5] outline-none"
+                >
+                  {tasks.length === 0 ? (
+                    <option value="" className="bg-[#1C1917]">
+                      No active tasks (tree &amp; timer only)
+                    </option>
+                  ) : (
+                    tasks.map((t) => (
+                      <option key={t.id} value={t.id} className="bg-[#1C1917]">
+                        {t.title}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
+
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <button
+                onClick={handleToggleRun}
+                style={{ backgroundColor: accentHex }}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-xs font-semibold hover:opacity-92 transition-opacity shadow-lg"
+              >
+                {running ? (
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                )}
+                {running ? 'Pause' : 'Plant & Start'}
+              </button>
+
+              <button
+                onClick={handleFinishEarly}
+                title="Stop early (records withered tree) & log elapsed time"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/14 bg-white/[0.05] text-xs font-medium text-[#E6E0D6] hover:bg-white/10 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Stop &amp; Log
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* ================= TAB 2: MY FOREST ================= */}
+        {tab === 'forest' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="rounded-2xl bg-white/[0.05] border border-white/8 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-[#A8A29E]">Trees Grown</div>
+                <div className="font-mono-num text-xl font-semibold text-[#5F9A6E] mt-0.5">
+                  {forestStats.healthyCount}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/[0.05] border border-white/8 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-[#A8A29E]">Focus Time</div>
+                <div className="font-mono-num text-xl font-semibold text-white mt-0.5">
+                  {forestStats.totalMinutes}m
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/[0.05] border border-white/8 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-[#A8A29E]">Streak</div>
+                <div className="font-mono-num text-xl font-semibold text-[#D97757] mt-0.5 flex items-center justify-center gap-1">
+                  <Flame className="w-4 h-4" />
+                  {forestStats.streak}d
+                </div>
+              </div>
+            </div>
+
+            {focusSessions.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#A8A29E] space-y-2">
+                <Sprout className="w-8 h-8 mx-auto text-[#5F9A6E] opacity-70" />
+                <p>Complete a focus session to plant your first tree.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                {focusSessions.map((s) => (
+                  <div
+                    key={s.id}
+                    title={`${s.species} (${s.durationMinutes}m) · ${s.dateStr}${
+                      s.taskTitle ? ` · ${s.taskTitle}` : ''
+                    }`}
+                    className="rounded-xl bg-white/[0.04] border border-white/8 p-2.5 flex flex-col items-center text-center"
+                  >
+                    <TreeSvg species={s.species} stage={3} withered={!s.completed} size={44} />
+                    <span className="text-[11px] font-mono-num text-white mt-1">
+                      {s.durationMinutes}m
+                    </span>
+                    <span className="text-[9px] text-[#A8A29E] truncate w-full">
+                      {s.dateStr}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        {/* Controls */}
-        <div className="flex items-center justify-center gap-3 pt-1">
-          <button
-            onClick={handleToggleRun}
-            style={{ backgroundColor: accentHex }}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-xs font-semibold hover:opacity-92 transition-opacity shadow-lg"
-          >
-            {running ? (
-              <Square className="w-3.5 h-3.5 fill-current" />
-            ) : (
-              <Play className="w-3.5 h-3.5 fill-current" />
-            )}
-            {running ? 'Pause' : 'Start Session'}
-          </button>
+        {/* ================= TAB 3: LEADERBOARD ================= */}
+        {tab === 'leaderboard' && (
+          <div className="space-y-3">
+            <div className="text-[11px] text-[#A8A29E] bg-white/[0.04] border border-white/8 rounded-xl px-3 py-2 flex items-center justify-between">
+              <span>Ranked by total focus minutes &amp; trees grown</span>
+              <span className="text-[10px] text-[#5F9A6E]">Local + Benchmark Peers</span>
+            </div>
 
-          <button
-            onClick={handleFinishEarly}
-            title="Stop & log elapsed time"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/14 bg-white/[0.05] text-xs font-medium text-[#E6E0D6] hover:bg-white/10 transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Log &amp; Reset
-          </button>
-        </div>
+            <div className="space-y-1.5">
+              {leaderboardEntries.map((entry, idx) => (
+                <div
+                  key={entry.id}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${
+                    entry.isMe
+                      ? 'bg-[#D97757]/15 border-[#D97757]/50 text-white'
+                      : 'bg-white/[0.04] border-white/8 text-[#E6E0D6]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-5 text-center font-mono-num text-xs font-semibold text-[#A8A29E]">
+                      {idx === 0 ? <Award className="w-4 h-4 text-[#E6B84C] mx-auto" /> : `#${idx + 1}`}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium truncate">{entry.name}</div>
+                      <div className="text-[10px] text-[#A8A29E]">
+                        {entry.trees} trees · {entry.streak}d streak
+                      </div>
+                    </div>
+                  </div>
+                  <div className="font-mono-num text-xs font-semibold text-[#5F9A6E] shrink-0">
+                    {entry.minutes}m
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -299,6 +299,19 @@ export interface ScratchBoardRecord extends SyncMetadata {
   edges: ScratchBoardEdge[];
 }
 
+export type TreeSpecies = 'oak' | 'pine' | 'cherry' | 'bonsai' | 'cedar';
+
+export interface FocusSession extends SyncMetadata {
+  taskId?: string;
+  taskTitle?: string;
+  species: TreeSpecies;
+  durationMinutes: number;
+  completed: boolean; // true = healthy tree, false = withered tree
+  dateStr: string; // YYYY-MM-DD
+  startedAt: string;
+  endedAt: string;
+}
+
 export type AppView =
   | 'life-map'
   | 'scratch-board'

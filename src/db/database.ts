@@ -5,6 +5,7 @@ import type {
   CategoryNote,
   FileReference,
   FinanceTransaction,
+  FocusSession,
   Goal,
   Habit,
   JournalEntry,
@@ -27,6 +28,7 @@ export class OcdecDatabase extends Dexie {
   transactions!: Table<FinanceTransaction, string>;
   journalEntries!: Table<JournalEntry, string>;
   scratchBoards!: Table<ScratchBoardRecord, string>;
+  focusSessions!: Table<FocusSession, string>;
   settings!: Table<AppSettings, string>;
   syncConflicts!: Table<SyncConflict, string>;
 
@@ -50,6 +52,9 @@ export class OcdecDatabase extends Dexie {
     });
     this.version(3).stores({
       scratchBoards: 'id, userId, isActive, updatedAt, syncStatus, deletedAt',
+    });
+    this.version(4).stores({
+      focusSessions: 'id, userId, dateStr, completed, syncStatus, deletedAt',
     });
   }
 }
