@@ -22,6 +22,13 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { logTaskTime, recordFocusSession } from '../../db/actions';
 import { db } from '../../db/database';
+import {
+  fetchLiveLeaderboard,
+  publishFocusStatsToLeaderboard,
+  subscribeLiveLeaderboard,
+  type LeaderboardEntry,
+} from '../../services/cloudSync';
+import { isSupabaseConfigured } from '../../services/supabaseClient';
 import { formatDuration } from '../../services/productivity';
 import { useAppStore } from '../../store/useAppStore';
 import type { TreeSpecies } from '../../types/models';
@@ -135,7 +142,8 @@ function playCompletionChime() {
 }
 
 export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
-  const { activeView, focusModalOpen, setFocusModalOpen, navigate, showToast } = useAppStore();
+  const { activeView, focusModalOpen, setFocusModalOpen, navigate, showToast, authUserId } =
+    useAppStore();
   const tasks =
     useLiveQuery(() => db.tasks.filter((t) => !t.deletedAt && t.status !== 'done').toArray(), []) ??
     [];
@@ -157,6 +165,8 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
   const [sessionStartMs, setSessionStartMs] = useState<number | null>(null);
   const [layoutMode, setLayoutMode] = useState<FocusLayoutMode>('modal');
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
+  const [liveRows, setLiveRows] = useState<LeaderboardEntry[]>([]);
+  const [isLiveBoard, setIsLiveBoard] = useState(false);
 
   const [floatPos, setFloatPos] = useState<{ x: number; y: number } | null>(null);
   const studioRef = useRef<HTMLDivElement | null>(null);
@@ -236,7 +246,55 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
     };
   }, [focusSessions, todayStr]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setIsLiveBoard(false);
+      return;
+    }
+    let cancelled = false;
+    const load = () => {
+      fetchLiveLeaderboard()
+        .then((rows) => {
+          if (!cancelled) {
+            setLiveRows(rows);
+            setIsLiveBoard(true);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setIsLiveBoard(false);
+        });
+    };
+    load();
+    const unsub = subscribeLiveLeaderboard(load);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authUserId || !isSupabaseConfigured()) return;
+    publishFocusStatsToLeaderboard({
+      userId: authUserId,
+      displayName: settings?.userName ?? 'OCDEC User',
+      avatarUrl: localStorage.getItem('ocdec_profile_avatar'),
+      totalMinutes: forestStats.totalMinutes,
+      treesGrown: forestStats.healthyCount,
+      streakDays: forestStats.streak,
+    }).catch(() => undefined);
+  }, [authUserId, settings?.userName, forestStats.totalMinutes, forestStats.healthyCount, forestStats.streak]);
+
   const leaderboardEntries = useMemo(() => {
+    if (isLiveBoard && liveRows.length > 0) {
+      return liveRows.map((r) => ({
+        id: r.user_id,
+        name: r.user_id === authUserId ? `${r.display_name} (You)` : r.display_name,
+        minutes: r.total_minutes,
+        trees: r.trees_grown,
+        streak: r.streak_days,
+        isMe: r.user_id === authUserId,
+      }));
+    }
     const me = {
       id: 'me',
       name: `${settings?.userName ?? 'Shivam'} (You)`,
@@ -249,7 +307,7 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
       me,
       ...BENCHMARK_PEERS.map((p) => ({ ...p, isMe: false })),
     ].sort((a, b) => b.minutes - a.minutes || b.trees - a.trees);
-  }, [settings?.userName, forestStats]);
+  }, [isLiveBoard, liveRows, authUserId, settings?.userName, forestStats]);
 
   // Update OS-level Document Picture-in-Picture window when active
   useEffect(() => {
@@ -915,7 +973,9 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
           <div className="space-y-3">
             <div className="text-[11px] text-[#8A8279] bg-[#FAF8F5] dark:bg-white/[0.04] border border-[#E6E0D6] dark:border-white/8 rounded-xl px-3 py-2 flex items-center justify-between">
               <span>Ranked by total focus minutes &amp; trees grown</span>
-              <span className="text-[10px] text-[#4A7856] dark:text-[#5F9A6E]">Local + Benchmark Peers</span>
+              <span className="text-[10px] text-[#4A7856] dark:text-[#5F9A6E]">
+                {isLiveBoard ? 'Live Real-Time' : 'Local + Benchmark Peers'}
+              </span>
             </div>
 
             <div className="space-y-1.5">

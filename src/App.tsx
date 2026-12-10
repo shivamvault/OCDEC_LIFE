@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { CalendarView } from './components/calendar/CalendarView';
 import { CategoryDashboard } from './components/category/CategoryDashboard';
+import { AuthModal } from './components/common/AuthModal';
 import { CommandPalette } from './components/common/CommandPalette';
 import { FocusModeModal } from './components/focus/FocusModeModal';
 import { GoalsVisionView } from './components/goals/GoalsVisionView';
@@ -19,6 +20,8 @@ import { TaskManagerView } from './components/tasks/TaskManagerView';
 import { db } from './db/database';
 import { ensureSeeded } from './db/seed';
 import { performRedo, performUndo } from './services/historyManager';
+import { syncWorkspaceWithSupabase } from './services/cloudSync';
+import { getSupabaseClient } from './services/supabaseClient';
 import { runAutoBackup } from './services/syncEngine';
 import { useAppStore } from './store/useAppStore';
 
@@ -38,6 +41,7 @@ export function App() {
     openTaskDetail,
     showToast,
     toastMessage,
+    setAuthUser,
   } = useAppStore();
   const gPressedAt = useRef<number>(0);
   const notifiedTasks = useRef<Set<string>>(new Set());
@@ -98,6 +102,44 @@ export function App() {
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [ready]);
+
+  // Supabase Auth listener & automatic per-user cloud sync
+  useEffect(() => {
+    if (!ready) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+
+    let syncInterval: ReturnType<typeof setInterval> | null = null;
+
+    const handleSessionUser = (user: { id: string; email?: string | null } | null) => {
+      setAuthUser(user?.id ?? null, user?.email ?? null);
+      if (syncInterval) {
+        clearInterval(syncInterval);
+        syncInterval = null;
+      }
+      if (user) {
+        syncWorkspaceWithSupabase(db, user.id).catch(() => undefined);
+        syncInterval = setInterval(() => {
+          if (navigator.onLine) {
+            syncWorkspaceWithSupabase(db, user.id).catch(() => undefined);
+          }
+        }, 3 * 60_000);
+      }
+    };
+
+    client.auth.getUser().then(({ data }) => {
+      handleSessionUser(data.user ?? null);
+    });
+
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+      handleSessionUser(session?.user ?? null);
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
+      if (syncInterval) clearInterval(syncInterval);
+    };
+  }, [ready, setAuthUser]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -298,6 +340,7 @@ export function App() {
 
       <QuickAddModal />
       <CommandPalette />
+      <AuthModal />
       {activeView !== 'focus' && <FocusModeModal />}
       <TaskDetailDrawer />
 

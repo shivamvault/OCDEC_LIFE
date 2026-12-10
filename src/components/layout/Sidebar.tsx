@@ -5,7 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Cloud,
   Flame,
+  LogIn,
+  LogOut,
   Moon,
   Network,
   PenTool,
@@ -22,6 +25,8 @@ import {
 import { useEffect, useState } from 'react';
 import { createCategoryNode, deleteLifeNodeCascade, logTaskTime } from '../../db/actions';
 import { db } from '../../db/database';
+import { syncWorkspaceWithSupabase } from '../../services/cloudSync';
+import { signOutUser } from '../../services/supabaseClient';
 import { formatDuration } from '../../services/productivity';
 import { useAppStore } from '../../store/useAppStore';
 import type { AppView } from '../../types/models';
@@ -56,6 +61,9 @@ export function Sidebar() {
     timerStartedAt,
     stopTimerState,
     showToast,
+    authUserId,
+    authUserEmail,
+    setAuthModalOpen,
   } = useAppStore();
 
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -381,9 +389,8 @@ export function Sidebar() {
         {/* Upward Profile Popover */}
         {profileOpen && (
           <div
-            className={`animate-modal-pop absolute bottom-full mb-2 z-50 rounded-2xl bg-white border border-[#E6E0D6] shadow-2xl p-3 space-y-3 text-xs ${
-              sidebarCollapsed ? 'left-2 w-60' : 'left-2.5 right-2.5'
-            }`}
+            className={`animate-modal-pop absolute bottom-full mb-2 z-50 rounded-2xl bg-white border border-[#E6E0D6] shadow-2xl p-3 space-y-3 text-xs ${sidebarCollapsed ? 'left-2 w-60' : 'left-2.5 right-2.5'
+              }`}
           >
             <div className="flex items-center gap-2.5">
               <label className="relative cursor-pointer group shrink-0" title="Upload profile photo">
@@ -492,6 +499,48 @@ export function Sidebar() {
                   </span>
                 )}
               </button>
+
+              {authUserId ? (
+                <>
+                  <button
+                    onClick={async () => {
+                      try {
+                        const res = await syncWorkspaceWithSupabase(db, authUserId);
+                        showToast(`Cloud synced: ↑${res.pushed} ↓${res.pulled}`);
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Cloud sync failed');
+                      }
+                      setProfileOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-[#FAF8F5] text-[#4A7856] dark:text-[#52B788] transition-colors"
+                  >
+                    <Cloud className="w-3.5 h-3.5" />
+                    <span>Sync Cloud Now</span>
+                  </button>
+                  <button
+                    onClick={async () => {
+                      await signOutUser();
+                      setProfileOpen(false);
+                      showToast('Signed out (switched to local mode)');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-[#FAF8F5] text-[#A94D4D] transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span className="truncate">Sign Out ({authUserEmail ?? 'Cloud'})</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setAuthModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-[#FAF8F5] text-[#B85D38] dark:text-[#E2A26E] font-medium transition-colors"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Sign In / Cloud Sync</span>
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -19,6 +19,9 @@ interface AppUIState {
   activeTimerTaskId: string | null;
   timerStartedAt: number | null;
   toastMessage: string | null;
+  authUserId: string | null;
+  authUserEmail: string | null;
+  authModalOpen: boolean;
 
   navigate: (view: AppView, nodeId?: string | null) => void;
   goBack: () => void;
@@ -31,6 +34,8 @@ interface AppUIState {
   startTimer: (taskId: string) => void;
   stopTimerState: () => void;
   showToast: (msg: string) => void;
+  setAuthUser: (id: string | null, email: string | null) => void;
+  setAuthModalOpen: (open: boolean) => void;
 }
 
 export const useAppStore = create<AppUIState>((set) => ({
@@ -46,6 +51,9 @@ export const useAppStore = create<AppUIState>((set) => ({
   activeTimerTaskId: null,
   timerStartedAt: null,
   toastMessage: null,
+  authUserId: null,
+  authUserEmail: null,
+  authModalOpen: false,
 
   navigate: (view, nodeId = null) =>
     set((s) => {
@@ -96,4 +104,7 @@ export const useAppStore = create<AppUIState>((set) => ({
       set((s) => (s.toastMessage === msg ? { toastMessage: null } : s));
     }, 3200);
   },
+
+  setAuthUser: (id, email) => set({ authUserId: id, authUserEmail: email }),
+  setAuthModalOpen: (open) => set({ authModalOpen: open }),
 }));
