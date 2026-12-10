@@ -459,20 +459,25 @@ export function MyDayView() {
       {/* Main Left Command Centre */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Fixed Header: Greeting + Date + Search | 4 Glassmorphic KPI Cards */}
-        <header className="shrink-0 px-5 sm:px-7 pt-4 pb-3 border-b border-[#E6E0D6]/80 bg-[#FAF8F5] space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-serif-display text-2xl sm:text-[30px] text-[#1C1917] leading-none tracking-tight">
-                {getGreeting(today.getHours())}, {settings?.userName ?? 'Shivam'}
-              </h1>
-              <p className="text-[11px] uppercase tracking-widest text-[#8A8279] font-medium mt-1">
-                {format(today, 'EEEE, d MMMM yyyy')}
-              </p>
+        <header className="shrink-0 px-6 sm:px-8 pt-5 pb-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#B85D38]/12 dark:bg-[#E2A26E]/15 text-[#B85D38] dark:text-[#E2A26E] flex items-center justify-center shrink-0 mt-0.5">
+                <Sun className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="font-serif-display text-2xl sm:text-[30px] text-[#1C1917] leading-none tracking-tight">
+                  {getGreeting(today.getHours())}, {settings?.userName ?? 'Shivam'}
+                </h1>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#8A8279] font-medium mt-1.5">
+                  {format(today, 'EEEE, d MMMM yyyy')}
+                </p>
+              </div>
             </div>
 
             <button
               onClick={() => setCommandPaletteOpen(true)}
-              className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] text-xs text-[#8A8279] hover:text-[#1C1917] shadow-2xs transition-colors min-w-[210px] sm:min-w-[260px]"
+              className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] text-xs text-[#8A8279] hover:text-[#1C1917] shadow-2xs transition-colors min-w-[220px] sm:min-w-[280px]"
             >
               <Search className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate flex-1 text-left">Search tasks, notes, categories...</span>
@@ -482,9 +487,9 @@ export function MyDayView() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-2xs">
-              <div className="w-9 h-9 rounded-xl bg-[#B85D38]/12 text-[#B85D38] dark:text-[#E2A26E] flex items-center justify-center shrink-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-3 flex items-center gap-3.5 shadow-2xs">
+              <div className="w-9 h-9 rounded-full bg-[#B85D38]/12 dark:bg-[#E2A26E]/15 text-[#B85D38] dark:text-[#E2A26E] flex items-center justify-center shrink-0">
                 <Layers className="w-4 h-4" />
               </div>
               <div>
@@ -495,8 +500,8 @@ export function MyDayView() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-2xs">
-              <div className="w-9 h-9 rounded-xl bg-[#4A7856]/15 text-[#4A7856] dark:text-[#52B788] flex items-center justify-center shrink-0">
+            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-3 flex items-center gap-3.5 shadow-2xs">
+              <div className="w-9 h-9 rounded-full bg-[#4A7856]/15 dark:bg-[#52B788]/15 text-[#4A7856] dark:text-[#52B788] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div>
@@ -507,8 +512,8 @@ export function MyDayView() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-2xs">
-              <div className="w-9 h-9 rounded-xl bg-[#B58333]/15 text-[#B58333] dark:text-[#E2A26E] flex items-center justify-center shrink-0">
+            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-3 flex items-center gap-3.5 shadow-2xs">
+              <div className="w-9 h-9 rounded-full bg-[#B58333]/15 dark:bg-[#E2A26E]/15 text-[#B58333] dark:text-[#E2A26E] flex items-center justify-center shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
               <div>
@@ -519,8 +524,8 @@ export function MyDayView() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-2xs">
-              <div className="w-9 h-9 rounded-xl bg-[#4A7856]/12 text-[#4A7856] dark:text-[#52B788] flex items-center justify-center shrink-0">
+            <div className="bg-white border border-[#E6E0D6] rounded-2xl px-4 py-3 flex items-center gap-3.5 shadow-2xs">
+              <div className="w-9 h-9 rounded-full bg-[#4A7856]/12 dark:bg-[#52B788]/15 text-[#4A7856] dark:text-[#52B788] flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
@@ -528,50 +533,29 @@ export function MyDayView() {
                   <span className="font-mono-num text-xl font-semibold text-[#1C1917] leading-none">
                     {overviewStats.progressPct}%
                   </span>
-                  <span className="text-[10px] text-[#8A8279]">Progress</span>
+                  <span className="text-[11px] text-[#8A8279]">Overall Progress</span>
                 </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-[#F3EFE9] overflow-hidden">
+                <div className="mt-2 h-1.5 rounded-full bg-[#F3EFE9] overflow-hidden">
                   <div
                     className="h-full bg-[#4A7856] dark:bg-[#52B788] rounded-full transition-all duration-500"
                     style={{ width: `${overviewStats.progressPct}%` }}
                   />
-                </div>
-                <span className="text-[10px] text-white/60">Overall Progress</span>
-              </div>
-              <div className="mt-2 h-1.5 rounded-full bg-white/12 overflow-hidden">
-                <div
-                  className="h-full bg-[#5F9A6E] rounded-full transition-all duration-500"
-                  style={{ width: `${overviewStats.progressPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="hidden lg:flex rounded-2xl bg-[#141716]/75 backdrop-blur-md border border-white/10 px-3.5 py-2.5 items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-[#D99B66]/15 text-[#D99B66] flex items-center justify-center shrink-0">
-                <Calendar className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-white truncate">
-                  {format(today, 'EEE, d MMM')}
-                </div>
-                <div className="text-[10px] text-white/60 mt-0.5 truncate">
-                  {overviewStats.pending} tasks for today
                 </div>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Scrollable Tasks Area ONLY */}
-        <div className="flex-1 min-h-0 px-5 sm:px-7 py-3 overflow-y-auto">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-[#8A8279]">
+        {/* Scrollable Tasks Glass Container */}
+        <div className="flex-1 min-h-0 px-6 sm:px-8 pb-3 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#E6E0D6] bg-white/60 dark:bg-[#0F1714]/65 backdrop-blur-md px-5 py-4 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EAE4DC]/70">
+              <p className="text-xs text-[#8A8279]">
                 {overviewStats.pending > 0
                   ? `${overviewStats.pending} active task${overviewStats.pending === 1 ? '' : 's'} remaining today`
                   : 'All tasks for today are complete'}
               </p>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E0D6] shadow-2xs text-xs text-[#57534E]">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#E6E0D6] shadow-2xs text-xs text-[#57534E]">
                 <ArrowUpDown className="w-3.5 h-3.5 text-[#8A8279]" />
                 <select
                   value={sortBy}
@@ -603,7 +587,7 @@ export function MyDayView() {
                 {renderSection('overdue', 'Overdue', sections.overdue, 'text-[#A94D4D]')}
                 {renderSection('priorities', "Today's Priorities", sections.priorities)}
                 {renderSection('other', 'Other Tasks', sections.other)}
-                {renderSection('completed', 'Completed', sections.completed, 'text-[#4A7856]')}
+                {renderSection('completed', 'Completed', sections.completed, 'text-[#4A7856] dark:text-[#52B788]')}
                 {renderSection('upcoming', 'Upcoming', sections.upcoming)}
               </>
             )}
@@ -611,7 +595,7 @@ export function MyDayView() {
         </div>
 
         {/* Fixed Compact Bottom Quick Add Bar */}
-        <div className="shrink-0 px-5 sm:px-7 pb-4 pt-2 bg-[#FAF8F5] border-t border-[#EAE4DC]/80 space-y-1.5">
+        <div className="shrink-0 px-6 sm:px-8 pb-5 pt-1 space-y-1.5">
           {parsedPreview &&
             (parsedPreview.dueDate || parsedPreview.startTime || parsedPreview.priority) && (
               <div className="flex flex-wrap items-center gap-2 px-1 text-[11px] text-[#57534E]">
