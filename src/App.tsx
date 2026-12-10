@@ -4,6 +4,7 @@ import { CalendarView } from './components/calendar/CalendarView';
 import { CategoryDashboard } from './components/category/CategoryDashboard';
 import { AuthModal } from './components/common/AuthModal';
 import { CommandPalette } from './components/common/CommandPalette';
+import { NotificationDrawer } from './components/common/NotificationDrawer';
 import { FocusModeModal } from './components/focus/FocusModeModal';
 import { GoalsVisionView } from './components/goals/GoalsVisionView';
 import { HabitsView } from './components/habits/HabitsView';
@@ -383,6 +384,7 @@ export function App() {
       <QuickAddModal />
       <CommandPalette />
       <AuthModal />
+      <NotificationDrawer />
       {activeView !== 'focus' && <FocusModeModal />}
       <TaskDetailDrawer />
 

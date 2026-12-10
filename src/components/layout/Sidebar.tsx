@@ -33,7 +33,6 @@ import { useAppStore } from '../../store/useAppStore';
 import type { AppView } from '../../types/models';
 import { format } from 'date-fns';
 import { IconRenderer } from '../common/IconRenderer';
-import { NotificationDrawer } from '../common/NotificationDrawer';
 
 type NavEntry =
   | {
@@ -67,6 +66,8 @@ export function Sidebar() {
     authUserId,
     authUserEmail,
     setAuthModalOpen,
+    setNotificationDrawerOpen,
+    dismissedNotifIds,
   } = useAppStore();
 
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -102,21 +103,34 @@ export function Sidebar() {
   });
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('ocdec_profile_avatar') ?? '');
   const [nameDraft, setNameDraft] = useState('');
-  const [notifOpen, setNotifOpen] = useState(false);
 
   const settings = useLiveQuery(() => db.settings.get('default-settings'), []);
   const conflicts = useLiveQuery(() => db.syncConflicts.count(), []);
   const notifCount =
     useLiveQuery(async () => {
       const today = format(new Date(), 'yyyy-MM-dd');
-      const openTasks = await db.tasks
-        .filter((t) => !t.deletedAt && t.status !== 'done' && Boolean(t.dueDate && t.dueDate <= today))
+      const dismissed = new Set(dismissedNotifIds);
+      const tasksList = await db.tasks
+        .filter((t) => !t.deletedAt && t.status !== 'done')
+        .toArray();
+      const overdueCount = tasksList.filter(
+        (t) => t.dueDate && t.dueDate < today && !dismissed.has(`overdue-${t.id}`)
+      ).length;
+      const todayTaskCount = tasksList.filter(
+        (t) =>
+          (t.dueDate === today || (!t.dueDate && t.startDate === today)) &&
+          !dismissed.has(`today-${t.id}`)
+      ).length;
+      const eventsToday = await db.calendarEvents
+        .filter((e) => !e.deletedAt && e.start.slice(0, 10) === today && !dismissed.has(`ev-${e.id}`))
         .count();
-      const pendingHabits = await db.habits
-        .filter((h) => !h.deletedAt && !h.paused && !h.archived && !h.completions?.[today])
-        .count();
-      return openTasks + (pendingHabits > 0 ? 1 : 0);
-    }, []) ?? 0;
+      const pendingHabits = dismissed.has('habits-today')
+        ? 0
+        : await db.habits
+            .filter((h) => !h.deletedAt && !h.paused && !h.archived && !h.completions?.[today])
+            .count();
+      return overdueCount + todayTaskCount + eventsToday + (pendingHabits > 0 ? 1 : 0);
+    }, [dismissedNotifIds]) ?? 0;
 
   useEffect(() => {
     if (settings?.userName) {
@@ -251,7 +265,7 @@ export function Sidebar() {
         <div className="flex items-center gap-1 ml-auto">
           <button
             type="button"
-            onClick={() => setNotifOpen(true)}
+            onClick={() => setNotificationDrawerOpen(true)}
             aria-label="Open notifications"
             title="Notifications"
             className="relative p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917] transition-colors"
@@ -274,8 +288,6 @@ export function Sidebar() {
           </button>
         </div>
       </div>
-
-      <NotificationDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />
 
       {/* Primary Navigation */}
       <nav className="px-3 pt-3 pb-2.5 space-y-1">

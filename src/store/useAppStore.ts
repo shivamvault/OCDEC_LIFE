@@ -1,5 +1,25 @@
+import { format } from 'date-fns';
 import { create } from 'zustand';
 import type { AppView } from '../types/models';
+
+const getDismissedStorageKey = () => `ocdec_notif_dismissed_${format(new Date(), 'yyyy-MM-dd')}`;
+
+function loadDismissedNotifs(): string[] {
+  try {
+    const raw = localStorage.getItem(getDismissedStorageKey());
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDismissedNotifs(ids: string[]): void {
+  try {
+    localStorage.setItem(getDismissedStorageKey(), JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export interface NavLocation {
   view: AppView;
@@ -22,6 +42,8 @@ interface AppUIState {
   authUserId: string | null;
   authUserEmail: string | null;
   authModalOpen: boolean;
+  notificationDrawerOpen: boolean;
+  dismissedNotifIds: string[];
 
   navigate: (view: AppView, nodeId?: string | null) => void;
   goBack: () => void;
@@ -36,6 +58,9 @@ interface AppUIState {
   showToast: (msg: string) => void;
   setAuthUser: (id: string | null, email: string | null) => void;
   setAuthModalOpen: (open: boolean) => void;
+  setNotificationDrawerOpen: (open: boolean) => void;
+  dismissNotif: (id: string) => void;
+  clearAllNotifs: (ids: string[]) => void;
 }
 
 export const useAppStore = create<AppUIState>((set) => ({
@@ -54,6 +79,8 @@ export const useAppStore = create<AppUIState>((set) => ({
   authUserId: null,
   authUserEmail: null,
   authModalOpen: false,
+  notificationDrawerOpen: false,
+  dismissedNotifIds: loadDismissedNotifs(),
 
   navigate: (view, nodeId = null) =>
     set((s) => {
@@ -107,4 +134,18 @@ export const useAppStore = create<AppUIState>((set) => ({
 
   setAuthUser: (id, email) => set({ authUserId: id, authUserEmail: email }),
   setAuthModalOpen: (open) => set({ authModalOpen: open }),
+  setNotificationDrawerOpen: (open) => set({ notificationDrawerOpen: open }),
+  dismissNotif: (id) =>
+    set((s) => {
+      if (s.dismissedNotifIds.includes(id)) return s;
+      const next = [...s.dismissedNotifIds, id];
+      saveDismissedNotifs(next);
+      return { dismissedNotifIds: next };
+    }),
+  clearAllNotifs: (ids) =>
+    set((s) => {
+      const next = Array.from(new Set([...s.dismissedNotifIds, ...ids]));
+      saveDismissedNotifs(next);
+      return { dismissedNotifIds: next };
+    }),
 }));
