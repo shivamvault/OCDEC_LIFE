@@ -30,7 +30,7 @@ import {
 import { exportAllData, resolveSyncConflict, restoreAllData, runCloudSync } from '../services/syncEngine';
 import type { Habit } from '../types/models';
 
-describe("Shivam's OCDEC Core Engine", () => {
+describe('OCDEC - Personal Life OS Core Engine', () => {
   let testDb: OcdecDatabase;
 
   beforeEach(async () => {

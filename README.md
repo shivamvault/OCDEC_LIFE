@@ -1,6 +1,6 @@
 <div align="center">
 
-# Shivam's OCDEC
+# OCDEC - Personal Life OS
 
 **Your Life. Your System. Your Control.**
 
