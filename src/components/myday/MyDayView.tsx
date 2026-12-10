@@ -12,6 +12,7 @@ import {
   Copy,
   Pencil,
   Play,
+  Plus,
   Square,
   Sun,
   X,
@@ -249,6 +250,7 @@ export function MyDayView() {
     return (
       <div
         key={t.id}
+        style={!done && cat ? { borderLeftColor: cat.color, borderLeftWidth: '3px' } : undefined}
         className={`group min-h-[58px] flex items-center gap-3.5 px-4 py-2.5 rounded-xl border transition-all duration-150 ${
           done
             ? 'bg-[#F7F4EE]/70 border-[#EAE4DC] opacity-75 hover:opacity-100'
@@ -446,23 +448,28 @@ export function MyDayView() {
     <div className="h-full flex bg-[#FAF8F5] overflow-hidden">
       {/* Main Left Command Centre */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Fixed Header: Greeting + Date | 4 KPIs | Tasks/Timeline Controls */}
-        <header className="shrink-0 px-5 sm:px-7 py-3.5 border-b border-[#E6E0D6]/80 bg-[#FAF8F5]">
+        {/* Fixed Header: Greeting + Date | 4 KPIs with Progress Ring */}
+        <header className="myday-header-glow shrink-0 px-5 sm:px-7 py-4 border-b border-[#E6E0D6]/80 bg-[#FAF8F5]">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            {/* Left: Greeting then Date inline */}
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h1 className="font-serif-display text-2xl sm:text-[28px] text-[#1C1917] leading-none tracking-tight">
-                {getGreeting(today.getHours())}, {settings?.userName ?? 'Shivam'}
-              </h1>
-              <p className="text-[11px] uppercase tracking-widest text-[#8A8279] font-medium">
-                {format(today, 'EEEE, d MMMM yyyy')}
-              </p>
+            {/* Left: Sun Icon + Greeting + Date */}
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#E09F5A]/12 border border-[#E09F5A]/25 flex items-center justify-center text-[#E09F5A] shrink-0">
+                <Sun className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="font-serif-display text-2xl sm:text-[30px] text-[#1C1917] leading-none tracking-tight">
+                  {getGreeting(today.getHours())}, {settings?.userName ?? 'Shivam'}
+                </h1>
+                <p className="text-[10.5px] uppercase tracking-widest text-[#8A8279] font-medium mt-1">
+                  {format(today, 'EEEE, d MMMM yyyy')}
+                </p>
+              </div>
             </div>
 
-            {/* Middle: Total Tasks, Completed, Pending, Progress */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Right: Total Tasks, Completed, Pending, Circular Progress Ring */}
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="bg-white border border-[#E6E0D6] rounded-xl px-3 py-1.5 flex items-center gap-2 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]/50" />
+                <CheckSquare className="w-3.5 h-3.5 text-[#8A8279]" />
                 <span className="text-[10px] uppercase tracking-wider text-[#8A8279]">Total</span>
                 <span className="font-mono-num text-sm font-semibold text-[#1C1917]">
                   {overviewStats.total}
@@ -470,7 +477,7 @@ export function MyDayView() {
               </div>
 
               <div className="bg-white border border-[#E6E0D6] rounded-xl px-3 py-1.5 flex items-center gap-2 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#4A7856]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#4A7856]" />
                 <span className="text-[10px] uppercase tracking-wider text-[#8A8279]">Completed</span>
                 <span className="font-mono-num text-sm font-semibold text-[#4A7856]">
                   {overviewStats.completed}
@@ -478,24 +485,40 @@ export function MyDayView() {
               </div>
 
               <div className="bg-white border border-[#E6E0D6] rounded-xl px-3 py-1.5 flex items-center gap-2 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#B85D38]" />
+                <Clock className="w-3.5 h-3.5 text-[#E09F5A]" />
                 <span className="text-[10px] uppercase tracking-wider text-[#8A8279]">Pending</span>
-                <span className="font-mono-num text-sm font-semibold text-[#B85D38]">
+                <span className="font-mono-num text-sm font-semibold text-[#E09F5A]">
                   {overviewStats.pending}
                 </span>
               </div>
 
-              <div className="bg-white border border-[#E6E0D6] rounded-xl px-3 py-1.5 flex items-center gap-2 min-w-[132px] shadow-2xs">
-                <span className="text-[10px] uppercase tracking-wider text-[#8A8279]">Progress</span>
-                <div className="flex-1 h-1.5 rounded-full bg-[#F3EFE9] overflow-hidden min-w-[44px]">
-                  <div
-                    className="h-full bg-[#4A7856] rounded-full transition-all duration-500"
-                    style={{ width: `${overviewStats.progressPct}%` }}
+              <div className="bg-white border border-[#E6E0D6] rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-2xs">
+                <svg className="w-6 h-6 -rotate-90 shrink-0" viewBox="0 0 28 28">
+                  <circle
+                    cx="14"
+                    cy="14"
+                    r="11"
+                    fill="none"
+                    stroke="rgba(128,128,128,0.2)"
+                    strokeWidth="3"
                   />
-                </div>
+                  <circle
+                    cx="14"
+                    cy="14"
+                    r="11"
+                    fill="none"
+                    stroke="#4A7856"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 11}
+                    strokeDashoffset={2 * Math.PI * 11 * (1 - overviewStats.progressPct / 100)}
+                    className="transition-all duration-500"
+                  />
+                </svg>
                 <span className="font-mono-num text-xs font-semibold text-[#1C1917]">
                   {overviewStats.progressPct}%
                 </span>
+                <span className="text-[10px] uppercase tracking-wider text-[#8A8279]">Progress</span>
               </div>
             </div>
           </div>
@@ -579,21 +602,23 @@ export function MyDayView() {
 
             <form
               onSubmit={handleAddMyDay}
-              className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E0D6] shadow-sm focus-within:border-[#B85D38] focus-within:ring-2 focus-within:ring-[#B85D38]/10 transition-all"
+              className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E0D6] shadow-sm focus-within:border-[#4A7856] focus-within:ring-2 focus-within:ring-[#4A7856]/15 transition-all"
             >
-              <Circle className="w-4 h-4 text-[#B85D38]/70 shrink-0" />
+              <span className="w-5 h-5 rounded-full bg-[#4A7856]/15 text-[#4A7856] flex items-center justify-center shrink-0">
+                <Plus className="w-3.5 h-3.5" />
+              </span>
               <input
                 ref={inputRef}
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Quick add ('A') · e.g. 'Review Lab 3 tomorrow at 5pm !high'"
+                placeholder="Quick add task... (e.g. 'Review Lab 3 tomorrow at 5pm !high')"
                 className="flex-1 min-w-[160px] text-xs sm:text-sm bg-transparent outline-none text-[#1C1917] placeholder:text-[#A8A29E]"
               />
               <div className="flex items-center gap-1.5 ml-auto">
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
-                  className="max-w-[140px] px-2 py-1 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none truncate"
+                  className="max-w-[150px] px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none truncate"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -604,7 +629,7 @@ export function MyDayView() {
                 <select
                   value={newPriority}
                   onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
-                  className="px-2 py-1 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none capitalize"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none capitalize"
                 >
                   <option value="urgent">urgent</option>
                   <option value="high">high</option>
@@ -613,7 +638,7 @@ export function MyDayView() {
                 </select>
                 <button
                   type="submit"
-                  className="px-3 py-1.5 rounded-xl bg-[#1C1917] text-white text-xs font-medium hover:bg-[#322E2A] shrink-0"
+                  className="px-4 py-1.5 rounded-xl bg-[#3E7B52] text-white text-xs font-medium hover:bg-[#498F60] transition-colors shrink-0"
                 >
                   Add
                 </button>

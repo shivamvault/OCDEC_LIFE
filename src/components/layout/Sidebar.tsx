@@ -297,6 +297,7 @@ export function Sidebar() {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
+          const myDayCount = item.id === 'my-day' ? (tasks?.length ?? 0) : 0;
           return (
             <button
               key={item.id}
@@ -304,26 +305,27 @@ export function Sidebar() {
               title={item.label}
               className={`relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-all duration-150 ${
                 isActive
-                  ? 'bg-[#FFFFFF] text-[#1C1917] font-medium shadow-xs border border-[#E6E0D6]'
+                  ? 'sidebar-nav-active bg-[#FFFFFF] text-[#1C1917] font-medium shadow-xs border border-[#E6E0D6]'
                   : 'text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917]'
               }`}
             >
               {isActive && !sidebarCollapsed && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#B85D38]" />
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#4A7856]" />
               )}
-              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#B85D38]' : ''}`} />
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#4A7856]' : ''}`} />
               {!sidebarCollapsed && (
                 <>
                   <span className="truncate">{item.label}</span>
-                  {item.id === 'settings' && (conflicts ?? 0) > 0 && (
-                    <span className="ml-auto px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#B85D38] text-white">
-                      {conflicts}
+                  {item.id === 'my-day' && myDayCount > 0 ? (
+                    <span className="ml-auto px-1.5 py-0.5 text-[10px] font-mono-num font-semibold rounded-md bg-[#4A7856]/15 text-[#4A7856]">
+                      {myDayCount}
                     </span>
-                  )}
-                  {item.shortcut && !(item.id === 'settings' && (conflicts ?? 0) > 0) && (
-                    <span className="ml-auto text-[10px] text-[#A8A29E] font-mono-num">
-                      {item.shortcut}
-                    </span>
+                  ) : (
+                    item.shortcut && (
+                      <span className="ml-auto text-[10px] text-[#A8A29E] font-mono-num">
+                        {item.shortcut}
+                      </span>
+                    )
                   )}
                 </>
               )}
