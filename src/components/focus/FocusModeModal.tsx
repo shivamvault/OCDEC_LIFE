@@ -160,6 +160,7 @@ export function FocusModeModal() {
 
   const [floatPos, setFloatPos] = useState<{ x: number; y: number } | null>(null);
   const studioRef = useRef<HTMLDivElement | null>(null);
+  const toggleRunRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!selectedTaskId && tasks.length > 0) {
@@ -302,6 +303,7 @@ export function FocusModeModal() {
       setRunning(false);
     }
   };
+  toggleRunRef.current = handleToggleRun;
 
   const handleFinishEarly = async () => {
     const spent = totalSeconds - secondsLeft;
@@ -364,7 +366,7 @@ export function FocusModeModal() {
         `;
         win.document.body.style.margin = '0';
         win.document.getElementById('ocdec-pip-toggle')?.addEventListener('click', () => {
-          handleToggleRun();
+          toggleRunRef.current();
         });
         win.document.getElementById('ocdec-pip-expand')?.addEventListener('click', () => {
           win.close();
@@ -441,6 +443,10 @@ export function FocusModeModal() {
 
   // ================= FLOATING MINI WINDOW =================
   if (layoutMode === 'floating') {
+    // When OS-level Document PiP window is open, render only that single window
+    if (pipWindow && !pipWindow.closed) {
+      return null;
+    }
     return (
       <div
         data-floating-card

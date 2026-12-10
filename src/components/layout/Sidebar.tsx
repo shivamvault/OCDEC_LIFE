@@ -3,10 +3,12 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Cloud,
   Flame,
+  Moon,
   Network,
   PenTool,
   Plug,
@@ -54,6 +56,17 @@ export function Sidebar() {
   const [addingCat, setAddingCat] = useState(false);
   const [newCatTitle, setNewCatTitle] = useState('');
   const [newCatColor, setNewCatColor] = useState('#43647D');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ocdec_theme') === 'dark');
+
+  const toggleTheme = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      localStorage.setItem('ocdec_theme', next ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -88,6 +101,7 @@ export function Sidebar() {
   );
 
   const tasks = useLiveQuery(() => db.tasks.filter((t) => !t.deletedAt && t.status !== 'done').toArray(), []);
+  const settings = useLiveQuery(() => db.settings.get('default-settings'), []);
   const conflicts = useLiveQuery(() => db.syncConflicts.count(), []);
   const activeTimerTask = useLiveQuery(
     () => (activeTimerTaskId ? db.tasks.get(activeTimerTaskId) : undefined),
@@ -100,14 +114,12 @@ export function Sidebar() {
   });
 
   const navItems: Array<{ id: AppView; label: string; icon: React.ComponentType<{ className?: string }>; shortcut?: string }> = [
-    { id: 'life-map', label: 'Life Map', icon: Network, shortcut: 'G M' },
-    { id: 'scratch-board', label: 'Temp Board', icon: PenTool, shortcut: 'G B' },
     { id: 'my-day', label: 'My Day', icon: Sun, shortcut: 'G D' },
     { id: 'calendar', label: 'Calendar', icon: CalendarDays, shortcut: 'G C' },
-    { id: 'goals', label: 'Vision Board', icon: Target, shortcut: 'G G' },
+    { id: 'life-map', label: 'Life Map', icon: Network, shortcut: 'G M' },
     { id: 'habits', label: 'Habits', icon: Flame, shortcut: 'G H' },
-    { id: 'integrations', label: 'Integrations', icon: Plug },
-    { id: 'settings', label: 'Sync & Backup', icon: Settings },
+    { id: 'goals', label: 'Vision Board', icon: Target, shortcut: 'G G' },
+    { id: 'scratch-board', label: 'Temp Board', icon: PenTool, shortcut: 'G B' },
   ];
 
   const handleStopTimer = async () => {
@@ -124,25 +136,114 @@ export function Sidebar() {
         sidebarCollapsed ? 'w-[72px]' : 'w-[264px]'
       }`}
     >
-      {/* Brand Header */}
-      <div className="flex items-center justify-between px-4 py-4 border-b border-[#E6E0D6]">
-        {!sidebarCollapsed && (
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#B85D38]" />
-              <span className="font-semibold tracking-tight text-[15px] text-[#1C1917]">
+      {/* Top Brand + User Profile */}
+      <div className="relative px-3 pt-3 pb-2.5 border-b border-[#E6E0D6] space-y-2">
+        <div className="flex items-center justify-between px-1">
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#B85D38] shrink-0" />
+              <span className="font-semibold tracking-tight text-[15px] text-[#1C1917] truncate">
                 Shivam&apos;s OCDEC
               </span>
             </div>
+          )}
+          <button
+            onClick={toggleSidebar}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC] hover:text-[#1C1917] transition-colors"
+          >
+            {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        </div>
+
+        {/* User Profile Trigger */}
+        <button
+          onClick={() => setProfileOpen((o) => !o)}
+          title="Profile, Theme, Integrations & Backup"
+          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] transition-colors ${
+            sidebarCollapsed ? 'justify-center' : ''
+          }`}
+        >
+          <div className="w-7 h-7 rounded-full bg-[#1C1917] text-[#FAF8F5] flex items-center justify-center text-xs font-semibold shrink-0">
+            {(settings?.userName ?? 'S').slice(0, 1).toUpperCase()}
+          </div>
+          {!sidebarCollapsed && (
+            <>
+              <div className="min-w-0 flex-1 text-left">
+                <div className="text-xs font-semibold text-[#1C1917] truncate">
+                  {settings?.userName ?? 'Shivam'}
+                </div>
+                <div className="text-[10px] text-[#8A8279]">
+                  {darkMode ? 'Dark Mode' : 'Light Mode'}
+                </div>
+              </div>
+              {(conflicts ?? 0) > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#B85D38] text-white">
+                  {conflicts}
+                </span>
+              )}
+              <ChevronDown className="w-3.5 h-3.5 text-[#8A8279] shrink-0" />
+            </>
+          )}
+        </button>
+
+        {profileOpen && (
+          <div className="animate-modal-pop absolute left-3 right-3 top-full mt-1.5 z-40 rounded-2xl bg-white border border-[#E6E0D6] shadow-xl p-1.5 space-y-0.5 text-xs">
+            <button
+              onClick={toggleTheme}
+              className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#FAF8F5] text-[#1C1917] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2">
+                {darkMode ? (
+                  <Sun className="w-3.5 h-3.5 text-[#B58333]" />
+                ) : (
+                  <Moon className="w-3.5 h-3.5 text-[#43647D]" />
+                )}
+                <span>{darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+              </span>
+              <span className="text-[10px] font-mono-num text-[#8A8279]">
+                {darkMode ? 'Dark' : 'Light'}
+              </span>
+            </button>
+
+            <button
+              onClick={() => {
+                navigate('integrations');
+                setProfileOpen(false);
+              }}
+              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl transition-colors ${
+                activeView === 'integrations'
+                  ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
+                  : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              <Plug className="w-3.5 h-3.5" />
+              <span>Integrations</span>
+            </button>
+
+            <button
+              onClick={() => {
+                navigate('settings');
+                setProfileOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors ${
+                activeView === 'settings'
+                  ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
+                  : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Settings className="w-3.5 h-3.5" />
+                <span>Sync &amp; Backup</span>
+              </span>
+              {(conflicts ?? 0) > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#B85D38] text-white">
+                  {conflicts}
+                </span>
+              )}
+            </button>
           </div>
         )}
-        <button
-          onClick={toggleSidebar}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC] hover:text-[#1C1917] transition-colors"
-        >
-          {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
       </div>
 
       {/* Command Search, Focus & Navigation Controls */}
