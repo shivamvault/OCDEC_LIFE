@@ -179,7 +179,7 @@ export async function deleteLifeNodeCascade(nodeId: string): Promise<void> {
   await db.transaction('rw', [db.lifeNodes, db.lifeEdges], async () => {
     for (const id of toDelete) {
       const node = await db.lifeNodes.get(id);
-      if (node && node.kind === 'subcategory') {
+      if (node && node.kind !== 'root') {
         await db.lifeNodes.put(touch({ ...node, deletedAt: now }));
       }
     }

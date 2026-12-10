@@ -297,7 +297,7 @@ export function FocusModeModal({ embedded = false }: { embedded?: boolean }) {
     }
     const me = {
       id: 'me',
-      name: `${settings?.userName ?? 'Shivam'} (You)`,
+      name: `${settings?.userName ?? 'User'} (You)`,
       minutes: forestStats.totalMinutes,
       trees: forestStats.healthyCount,
       streak: forestStats.streak,

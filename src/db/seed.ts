@@ -191,7 +191,7 @@ async function runSeed(database: OcdecDatabase): Promise<void> {
       ...meta('node-shivam-root'),
       parentId: null,
       kind: 'root',
-      title: 'Shivam',
+      title: 'User',
       description: 'Personal Life OS â€” Your Life. Your System. Your Control.',
       icon: 'Sparkles',
       color: '#1C1917',
@@ -288,7 +288,7 @@ async function runSeed(database: OcdecDatabase): Promise<void> {
   const settings: AppSettings = {
     id: 'default-settings',
     userId: DEFAULT_USER_ID,
-    userName: 'Shivam',
+    userName: 'User',
     userTagline: 'Your Life. Your System. Your Control.',
     notificationsEnabled: false,
     googleClientId: '',

@@ -39,9 +39,9 @@ describe("Shivam's OCDEC Core Engine", () => {
     await ensureSeeded(testDb);
   });
 
-  it('seeds central Shivam node and all 11 life categories', async () => {
+  it('seeds central User node and all 11 life categories', async () => {
     const root = await testDb.lifeNodes.get('node-shivam-root');
-    expect(root?.title).toBe('Shivam');
+    expect(root?.title).toBe('User');
 
     const categories = await testDb.lifeNodes.where('kind').equals('category').toArray();
     expect(categories).toHaveLength(11);

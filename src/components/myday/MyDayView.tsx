@@ -467,7 +467,7 @@ export function MyDayView() {
               </div>
               <div>
                 <h1 className="font-serif-display text-2xl sm:text-[30px] text-[#1C1917] leading-none tracking-tight">
-                  {getGreeting(today.getHours())}, {settings?.userName ?? 'Shivam'}
+                  {getGreeting(today.getHours())}, {settings?.userName ?? 'User'}
                 </h1>
                 <p className="text-[11px] uppercase tracking-[0.14em] text-[#8A8279] font-medium mt-1.5">
                   {format(today, 'EEEE, d MMMM yyyy')}

@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { createCategoryNode, deleteLifeNodeCascade, logTaskTime } from '../../db/actions';
+import { createCategoryNode, deleteLifeNodeCascade, logTaskTime, updateLifeNode } from '../../db/actions';
 import { db } from '../../db/database';
 import { formatSyncError, syncWorkspaceWithSupabase } from '../../services/cloudSync';
 import { signOutUser } from '../../services/supabaseClient';
@@ -72,7 +72,12 @@ export function Sidebar() {
   const [newCatTitle, setNewCatTitle] = useState('');
   const [newCatColor, setNewCatColor] = useState('#43647D');
   const [profileOpen, setProfileOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ocdec_theme') !== 'light');
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('ocdec_theme');
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  });
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('ocdec_profile_avatar') ?? '');
   const [nameDraft, setNameDraft] = useState('');
 
@@ -174,10 +179,11 @@ export function Sidebar() {
     const trimmed = nameDraft.trim();
     if (!trimmed || !settings) return;
     await db.settings.put({ ...settings, userName: trimmed });
+    await updateLifeNode('node-shivam-root', { title: trimmed });
     showToast(`Profile name updated to ${trimmed}`);
   };
 
-  const userName = settings?.userName ?? 'Shivam';
+  const userName = settings?.userName ?? 'User';
 
   return (
     <aside

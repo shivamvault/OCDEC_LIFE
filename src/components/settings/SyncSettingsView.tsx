@@ -20,6 +20,7 @@ import {
   saveSupabaseConfig,
   signOutUser,
 } from '../../services/supabaseClient';
+import { updateLifeNode } from '../../db/actions';
 import { formatSyncError, syncWorkspaceWithSupabase } from '../../services/cloudSync';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -117,8 +118,13 @@ export function SyncSettingsView() {
           <div>
             <label className="block text-[11px] text-[#8A8279] mb-1">Display Name</label>
             <input
-              value={settings?.userName ?? 'Shivam'}
-              onChange={(e) => settings && db.settings.put({ ...settings, userName: e.target.value })}
+              value={settings?.userName ?? 'User'}
+              onChange={(e) => {
+                if (!settings) return;
+                const next = e.target.value;
+                db.settings.put({ ...settings, userName: next });
+                if (next.trim()) updateLifeNode('node-shivam-root', { title: next.trim() });
+              }}
               className="w-full px-3 py-2 rounded-xl border border-[#E6E0D6]"
             />
           </div>

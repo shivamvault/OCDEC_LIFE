@@ -40,7 +40,7 @@ export function IntegrationsView() {
       if (settings) {
         await db.settings.put({ ...settings, notificationsEnabled: true });
       }
-      new Notification("Shivam's OCDEC", {
+      new Notification('OCDEC - LIFE', {
         body: 'Notifications enabled! You will receive reminders for due tasks.',
       });
       setNotifNotice(null);
@@ -54,7 +54,7 @@ export function IntegrationsView() {
   const handleTestNotification = () => {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification("OCDEC Reminder", {
-        body: "Check your My Day priorities in Shivam's OCDEC.",
+        body: 'Check your My Day priorities in OCDEC - LIFE.',
       });
       setNotifNotice(null);
       showToast('Test notification sent');
