@@ -176,20 +176,35 @@ export async function deleteLifeNodeCascade(nodeId: string): Promise<void> {
   }
 
   const now = new Date().toISOString();
+  const mutations: HistoryMutation[] = [];
+  let rootTitle = 'node';
+
   await db.transaction('rw', [db.lifeNodes, db.lifeEdges], async () => {
     for (const id of toDelete) {
       const node = await db.lifeNodes.get(id);
-      if (node && node.kind !== 'root') {
-        await db.lifeNodes.put(touch({ ...node, deletedAt: now }));
+      if (node && node.kind !== 'root' && !node.deletedAt) {
+        if (id === nodeId) rootTitle = node.title;
+        const next = touch({ ...node, deletedAt: now });
+        await db.lifeNodes.put(next);
+        mutations.push({ table: 'lifeNodes', id, before: node, after: next });
       }
     }
     const edges = await db.lifeEdges.toArray();
     for (const e of edges) {
-      if (toDelete.has(e.sourceId) || toDelete.has(e.targetId)) {
-        await db.lifeEdges.put(touch({ ...e, deletedAt: now }));
+      if (!e.deletedAt && (toDelete.has(e.sourceId) || toDelete.has(e.targetId))) {
+        const next = touch({ ...e, deletedAt: now });
+        await db.lifeEdges.put(next);
+        mutations.push({ table: 'lifeEdges', id: e.id, before: e, after: next });
       }
     }
   });
+
+  if (mutations.length > 0) {
+    pushHistory({
+      label: `Delete "${rootTitle}"`,
+      mutations,
+    });
+  }
 }
 
 export async function createCustomEdge(
