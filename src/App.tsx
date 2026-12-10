@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
-import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { CalendarView } from './components/calendar/CalendarView';
 import { CategoryDashboard } from './components/category/CategoryDashboard';
 import { AuthModal } from './components/common/AuthModal';
@@ -21,7 +20,7 @@ import { db } from './db/database';
 import { ensureSeeded } from './db/seed';
 import { performRedo, performUndo } from './services/historyManager';
 import { syncWorkspaceWithSupabase } from './services/cloudSync';
-import { getSupabaseClient } from './services/supabaseClient';
+import { getSupabaseClient, isSupabaseConfigured } from './services/supabaseClient';
 import { runAutoBackup } from './services/syncEngine';
 import { useAppStore } from './store/useAppStore';
 
@@ -39,6 +38,7 @@ export function App() {
     setCommandPaletteOpen,
     setFocusModalOpen,
     openTaskDetail,
+    setAuthModalOpen,
     showToast,
     toastMessage,
     setAuthUser,
@@ -111,13 +111,30 @@ export function App() {
 
     let syncInterval: ReturnType<typeof setInterval> | null = null;
 
-    const handleSessionUser = (user: { id: string; email?: string | null } | null) => {
+    const handleSessionUser = async (
+      user: { id: string; email?: string | null; user_metadata?: { full_name?: string } } | null
+    ) => {
       setAuthUser(user?.id ?? null, user?.email ?? null);
       if (syncInterval) {
         clearInterval(syncInterval);
         syncInterval = null;
       }
       if (user) {
+        const metaName = user.user_metadata?.full_name?.trim();
+        const settings = await db.settings.get('default-settings');
+        if (settings) {
+          const nextName =
+            metaName && (settings.userName === 'User' || settings.userName === 'Shivam')
+              ? metaName
+              : settings.userName;
+          if (settings.userId !== user.id || nextName !== settings.userName) {
+            await db.settings.put({ ...settings, userId: user.id, userName: nextName });
+            const root = await db.lifeNodes.get('node-shivam-root');
+            if (root && root.title !== nextName) {
+              await db.lifeNodes.put({ ...root, title: nextName, updatedAt: new Date().toISOString() });
+            }
+          }
+        }
         syncWorkspaceWithSupabase(db, user.id).catch(() => undefined);
         syncInterval = setInterval(() => {
           if (navigator.onLine) {
@@ -128,7 +145,11 @@ export function App() {
     };
 
     client.auth.getUser().then(({ data }) => {
-      handleSessionUser(data.user ?? null);
+      const user = data.user ?? null;
+      handleSessionUser(user);
+      if (!user && isSupabaseConfigured() && !sessionStorage.getItem('ocdec_auth_prompted')) {
+        setAuthModalOpen(true);
+      }
     });
 
     const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
@@ -139,7 +160,29 @@ export function App() {
       sub.subscription.unsubscribe();
       if (syncInterval) clearInterval(syncInterval);
     };
-  }, [ready, setAuthUser]);
+  }, [ready, setAuthUser, setAuthModalOpen]);
+
+  // Background Browser Notification scheduler for due-today tasks
+  useEffect(() => {
+    if (!ready || typeof window === 'undefined' || !('Notification' in window)) return;
+    const notified = new Set<string>();
+    const checkDue = async () => {
+      if (Notification.permission !== 'granted') return;
+      const settings = await db.settings.get('default-settings');
+      if (!settings?.notificationsEnabled) return;
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const nowHHMM = format(new Date(), 'HH:mm');
+      const tasks = await db.tasks.filter((t) => !t.deletedAt && t.status !== 'done').toArray();
+      for (const t of tasks) {
+        if (t.dueDate === today && t.startTime === nowHHMM && !notified.has(t.id)) {
+          notified.add(t.id);
+          new Notification('OCDEC Reminder', { body: `${t.title} is starting now` });
+        }
+      }
+    };
+    const timer = setInterval(checkDue, 60_000);
+    return () => clearInterval(timer);
+  }, [ready]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -330,7 +373,6 @@ export function App() {
           {activeView === 'goals' && <GoalsVisionView />}
           {activeView === 'focus' && <FocusModeModal embedded />}
           {activeView === 'habits' && <HabitsView />}
-          {activeView === 'analytics' && <AnalyticsView />}
           {activeView === 'integrations' && <IntegrationsView />}
           {activeView === 'settings' && <SyncSettingsView />}
           {activeView === 'category' && activeNodeId && <CategoryDashboard nodeId={activeNodeId} />}

@@ -128,7 +128,16 @@ export function IntegrationsView() {
 
   const handleImportICS = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('ICS file exceeds 5 MB limit');
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.ics')) {
+      showToast('Please select a valid .ics calendar file');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = async () => {
       const text = String(reader.result ?? '');

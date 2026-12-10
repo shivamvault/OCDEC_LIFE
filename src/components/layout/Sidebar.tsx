@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Bell,
   CalendarDays,
   Camera,
   ChevronLeft,
@@ -30,7 +31,9 @@ import { signOutUser } from '../../services/supabaseClient';
 import { formatDuration } from '../../services/productivity';
 import { useAppStore } from '../../store/useAppStore';
 import type { AppView } from '../../types/models';
+import { format } from 'date-fns';
 import { IconRenderer } from '../common/IconRenderer';
+import { NotificationDrawer } from '../common/NotificationDrawer';
 
 type NavEntry =
   | {
@@ -80,9 +83,21 @@ export function Sidebar() {
   });
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('ocdec_profile_avatar') ?? '');
   const [nameDraft, setNameDraft] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const settings = useLiveQuery(() => db.settings.get('default-settings'), []);
   const conflicts = useLiveQuery(() => db.syncConflicts.count(), []);
+  const notifCount =
+    useLiveQuery(async () => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const openTasks = await db.tasks
+        .filter((t) => !t.deletedAt && t.status !== 'done' && Boolean(t.dueDate && t.dueDate <= today))
+        .count();
+      const pendingHabits = await db.habits
+        .filter((h) => !h.deletedAt && !h.paused && !h.archived && !h.completions?.[today])
+        .count();
+      return openTasks + (pendingHabits > 0 ? 1 : 0);
+    }, []) ?? 0;
 
   useEffect(() => {
     if (settings?.userName) {
@@ -162,7 +177,16 @@ export function Sidebar() {
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Profile image must be 2 MB or smaller');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result ?? '');
@@ -171,7 +195,6 @@ export function Sidebar() {
       showToast('Profile photo updated');
     };
     reader.readAsDataURL(file);
-    e.target.value = '';
   };
 
   const handleSaveName = async (e: React.FormEvent) => {
@@ -206,14 +229,34 @@ export function Sidebar() {
             </span>
           </button>
         )}
-        <button
-          onClick={toggleSidebar}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917] transition-colors ml-auto"
-        >
-          {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+        <div className="flex items-center gap-1 ml-auto">
+          <button
+            type="button"
+            onClick={() => setNotifOpen(true)}
+            aria-label="Open notifications"
+            title="Notifications"
+            className="relative p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917] transition-colors"
+          >
+            <Bell className="w-4 h-4" />
+            {notifCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#B85D38] text-white text-[9px] font-semibold flex items-center justify-center">
+                {notifCount > 9 ? '9+' : notifCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-lg text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917] transition-colors"
+          >
+            {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        </div>
       </div>
+
+      <NotificationDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />
 
       {/* Primary Navigation */}
       <nav className="px-3 pt-3 pb-2.5 space-y-1">
