@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-if (localStorage.getItem('ocdec_theme') !== 'light') {
+const savedTheme = localStorage.getItem('ocdec_theme');
+if (savedTheme !== 'light') {
   document.documentElement.classList.add('dark');
 }
 

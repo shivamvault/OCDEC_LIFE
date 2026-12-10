@@ -46,7 +46,6 @@
     opacity: 0;
     transform: translateY(6px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -58,7 +57,6 @@
     opacity: 0;
     transform: scale(0.97) translateY(6px);
   }
-
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -70,7 +68,6 @@
     opacity: 0;
     transform: translateX(24px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
@@ -82,7 +79,6 @@
     opacity: 0;
     transform: translateY(10px) scale(0.98);
   }
-
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -120,14 +116,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .animate-view-enter,
   .animate-modal-pop,
   .animate-drawer-in,
   .animate-toast-in {
     animation: none;
   }
-
   .card-interactive:hover {
     transform: none;
   }
@@ -208,93 +202,103 @@
   background: rgba(255, 255, 255, 0.92) !important;
 }
 
-/* Warm Atmospheric Dark Mode Theme */
+/* Warm Forest-Twilight Dark Mode Theme */
 html.dark {
   color-scheme: dark;
 }
 
-html.dark body,
+html.dark body {
+  background-color: #0b110f !important;
+  color: #f5f3ef;
+}
+
 html.dark .bg-\[\#FAF8F5\] {
-  background-color: #0E1110 !important;
-  color: #FAF8F5;
+  background-color: transparent !important;
+  color: #f5f3ef;
 }
 
 html.dark .bg-\[\#F5F2EC\] {
-  background-color: #131615 !important;
+  background-color: rgba(13, 19, 17, 0.84) !important;
+  backdrop-filter: blur(18px);
 }
 
-html.dark .bg-\[\#F3EFE9\],
-html.dark .bg-\[\#F7F4EE\]\/70 {
-  background-color: #1C201E !important;
+html.dark .bg-\[\#F3EFE9\] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 html.dark .bg-white,
 html.dark .bg-\[\#FFFFFF\],
 html.dark .card-surface {
-  background-color: #161918 !important;
+  background-color: rgba(19, 28, 25, 0.72) !important;
+  backdrop-filter: blur(14px);
+}
+
+html.dark .bg-\[\#F7F4EE\]\/70,
+html.dark .bg-\[\#FAF8F5\]\/70,
+html.dark .bg-\[\#FAF8F5\]\/50,
+html.dark .bg-\[\#FAF8F5\]\/40 {
+  background-color: rgba(255, 255, 255, 0.03) !important;
 }
 
 html.dark .bg-white\/95,
 html.dark .bg-white\/90,
 html.dark .bg-white\/88,
 html.dark .bg-white\/85 {
-  background-color: rgba(22, 25, 24, 0.92) !important;
+  background-color: rgba(18, 26, 23, 0.88) !important;
+  backdrop-filter: blur(16px);
 }
 
 html.dark .border-\[\#E6E0D6\],
 html.dark .border-\[\#EAE4DC\],
-html.dark .border-\[\#EAE4DC\]\/70,
 html.dark .border-\[\#EAE4DC\]\/80,
-html.dark .border-\[\#E6E0D6\]\/80,
 html.dark .border-\[\#F0ECE4\] {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
 }
 
-html.dark .divide-\[\#F0ECE4\]> :not(:last-child) {
+html.dark .divide-\[\#F0ECE4\] > :not(:last-child) {
   border-color: rgba(255, 255, 255, 0.07) !important;
 }
 
 html.dark .text-\[\#1C1917\] {
-  color: #F5F2EC !important;
+  color: #f5f3ef !important;
 }
 
 html.dark .text-\[\#57534E\] {
-  color: #B8B2A8 !important;
+  color: #b8c0bc !important;
 }
 
 html.dark .text-\[\#8A8279\] {
-  color: #8E8980 !important;
-}
-
-html.dark input,
-html.dark select,
-html.dark textarea {
-  color-scheme: dark;
-}
-
-html.dark select option {
-  background-color: #161918;
-  color: #F5F2EC;
+  color: #828d88 !important;
 }
 
 html.dark .hover\:bg-\[\#FAF8F5\]:hover,
 html.dark .hover\:bg-\[\#F5F2EC\]:hover,
 html.dark .hover\:bg-\[\#EAE4DC\]\/60:hover,
 html.dark .hover\:bg-\[\#EAE4DC\]\/70:hover {
-  background-color: rgba(255, 255, 255, 0.06) !important;
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+html.dark .hover\:border-\[\#CFC6B8\]:hover,
+html.dark .hover\:border-\[\#D2C9BC\]:hover {
+  border-color: rgba(226, 162, 110, 0.38) !important;
+}
+
+html.dark select option {
+  background-color: #131c19;
+  color: #f5f3ef;
 }
 
 html.dark .react-flow__controls {
-  background: rgba(22, 25, 24, 0.94) !important;
+  background: rgba(18, 26, 23, 0.92) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 html.dark .react-flow__controls-button {
-  color: #FAF8F5 !important;
+  color: #f5f3ef !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html.dark .react-flow__minimap {
-  background: rgba(22, 25, 24, 0.92) !important;
+  background: rgba(18, 26, 23, 0.9) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }

@@ -200,7 +200,56 @@ export function App() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex bg-[#FAF8F5] text-[#1C1917]">
+    <div className="relative h-screen overflow-hidden flex bg-[#FAF8F5] text-[#1C1917]">
+      {/* Atmospheric Twilight Mountain & Forest Backdrop (Dark Mode) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 opacity-0 dark:opacity-100 transition-opacity duration-500 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse 65% 45% at 72% 8%, rgba(217, 134, 78, 0.28), transparent 65%), radial-gradient(ellipse 55% 45% at 12% 92%, rgba(217, 134, 78, 0.22), transparent 60%), linear-gradient(180deg, #0E1715 0%, #0A110F 55%, #070D0B 100%)',
+        }}
+      >
+        <svg
+          className="absolute inset-0 w-full h-full opacity-55"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <defs>
+            <linearGradient id="mtnBack" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1B2A26" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#0A110F" stopOpacity="0.95" />
+            </linearGradient>
+            <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#121E1B" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#070C0A" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+          {/* Distant twilight peaks */}
+          <path
+            d="M0 320 L180 240 L340 285 L520 190 L700 250 L880 140 L1060 215 L1240 160 L1440 230 L1440 900 L0 900 Z"
+            fill="url(#mtnBack)"
+          />
+          {/* Mid forest ridge */}
+          <path
+            d="M0 440 L210 380 L430 430 L640 355 L860 410 L1100 325 L1310 385 L1440 350 L1440 900 L0 900 Z"
+            fill="url(#mtnMid)"
+          />
+          {/* Foreground pine silhouettes bottom-left & right */}
+          <path
+            d="M0 780 L30 720 L55 780 L85 690 L115 780 L145 730 L175 790 L210 740 L245 810 L0 810 Z"
+            fill="#060A08"
+            opacity="0.85"
+          />
+          <path
+            d="M1220 260 L1250 180 L1275 260 L1305 150 L1335 260 L1370 190 L1405 265 L1440 210 L1440 300 L1200 300 Z"
+            fill="#09100D"
+            opacity="0.7"
+          />
+        </svg>
+      </div>
+
+      <div className="relative z-10 flex h-full w-full overflow-hidden">
       <Sidebar />
 
       <main className="flex-1 min-w-0 h-screen flex flex-col overflow-hidden relative">
@@ -228,6 +277,7 @@ export function App() {
           {activeView === 'category' && activeNodeId && <CategoryDashboard nodeId={activeNodeId} />}
         </div>
       </main>
+      </div>
 
       <QuickAddModal />
       <CommandPalette />

@@ -132,18 +132,9 @@ export function Sidebar() {
 
   return (
     <aside
-      style={
-        darkMode
-          ? {
-              backgroundImage:
-                "linear-gradient(to bottom, rgba(16, 19, 18, 0.96) 0%, rgba(16, 19, 18, 0.90) 68%, rgba(16, 19, 18, 0.45) 100%), url('/backgrounds/sidebar-sunset.jpg')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'bottom center',
-            }
-          : undefined
-      }
-      className={`h-screen sticky top-0 flex flex-col bg-[#F5F2EC] border-r border-[#E6E0D6] transition-all duration-200 select-none ${sidebarCollapsed ? 'w-[72px]' : 'w-[264px]'
-        }`}
+      className={`h-screen sticky top-0 flex flex-col bg-[#F5F2EC] border-r border-[#E6E0D6] transition-all duration-200 select-none ${
+        sidebarCollapsed ? 'w-[72px]' : 'w-[264px]'
+      }`}
     >
       {/* Top Brand + User Profile */}
       <div className="relative px-3 pt-3 pb-2.5 border-b border-[#E6E0D6] space-y-2">
@@ -169,10 +160,11 @@ export function Sidebar() {
         <button
           onClick={() => setProfileOpen((o) => !o)}
           title="Profile, Theme, Integrations & Backup"
-          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] transition-colors ${sidebarCollapsed ? 'justify-center' : ''
-            }`}
+          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#CFC6B8] transition-colors ${
+            sidebarCollapsed ? 'justify-center' : ''
+          }`}
         >
-          <div className="w-7 h-7 rounded-full bg-[#1C1917] text-[#FAF8F5] flex items-center justify-center text-xs font-semibold shrink-0">
+          <div className="w-7 h-7 rounded-full bg-[#3B6B52] text-white flex items-center justify-center text-xs font-semibold shrink-0 ring-1 ring-white/15">
             {(settings?.userName ?? 'S').slice(0, 1).toUpperCase()}
           </div>
           {!sidebarCollapsed && (
@@ -182,7 +174,7 @@ export function Sidebar() {
                   {settings?.userName ?? 'Shivam'}
                 </div>
                 <div className="text-[10px] text-[#8A8279]">
-                  {darkMode ? 'Dark Mode' : 'Light Mode'}
+                  Focus · Build · Grow
                 </div>
               </div>
               {(conflicts ?? 0) > 0 && (
@@ -219,10 +211,11 @@ export function Sidebar() {
                 navigate('integrations');
                 setProfileOpen(false);
               }}
-              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl transition-colors ${activeView === 'integrations'
-                ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
-                : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
-                }`}
+              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl transition-colors ${
+                activeView === 'integrations'
+                  ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
+                  : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+              }`}
             >
               <Plug className="w-3.5 h-3.5" />
               <span>Integrations</span>
@@ -233,10 +226,11 @@ export function Sidebar() {
                 navigate('settings');
                 setProfileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors ${activeView === 'settings'
-                ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
-                : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
-                }`}
+              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors ${
+                activeView === 'settings'
+                  ? 'bg-[#F3EFE9] font-medium text-[#1C1917]'
+                  : 'hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+              }`}
             >
               <span className="inline-flex items-center gap-2">
                 <Settings className="w-3.5 h-3.5" />
@@ -310,16 +304,14 @@ export function Sidebar() {
               title={item.label}
               className={`relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-all duration-150 ${
                 isActive
-                  ? darkMode
-                    ? 'bg-gradient-to-r from-[#B85D38]/32 to-[#B85D38]/8 text-white font-medium border border-[#D97757]/40 shadow-[0_4px_16px_-4px_rgba(184,93,56,0.35)]'
-                    : 'bg-[#FFFFFF] text-[#1C1917] font-medium shadow-xs border border-[#E6E0D6]'
+                  ? 'bg-[#FFFFFF] dark:bg-gradient-to-r dark:from-[#E2A26E]/18 dark:to-transparent text-[#1C1917] font-medium shadow-xs border border-[#E6E0D6] dark:border-[#E2A26E]/35'
                   : 'text-[#57534E] hover:bg-[#EAE4DC]/70 hover:text-[#1C1917]'
               }`}
             >
               {isActive && !sidebarCollapsed && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#B85D38]" />
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#B85D38] dark:bg-[#E2A26E]" />
               )}
-              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#B85D38]' : ''}`} />
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#B85D38] dark:text-[#E2A26E]' : ''}`} />
               {!sidebarCollapsed && (
                 <>
                   <span className="truncate">{item.label}</span>
@@ -387,8 +379,9 @@ export function Sidebar() {
                       type="button"
                       onClick={() => setNewCatColor(c)}
                       style={{ backgroundColor: c }}
-                      className={`w-3.5 h-3.5 rounded-full ${newCatColor === c ? 'ring-2 ring-offset-1 ring-[#1C1917]' : ''
-                        }`}
+                      className={`w-3.5 h-3.5 rounded-full ${
+                        newCatColor === c ? 'ring-2 ring-offset-1 ring-[#1C1917]' : ''
+                      }`}
                     />
                   ))}
                 </div>
@@ -409,10 +402,11 @@ export function Sidebar() {
               return (
                 <div
                   key={cat.id}
-                  className={`group/cat flex items-center gap-1 rounded-lg transition-colors ${isSelected
-                    ? 'bg-[#FFFFFF] text-[#1C1917] font-medium border border-[#E6E0D6] shadow-2xs'
-                    : 'text-[#57534E] hover:bg-[#EAE4DC]/60 hover:text-[#1C1917]'
-                    }`}
+                  className={`group/cat flex items-center gap-1 rounded-lg transition-colors ${
+                    isSelected
+                      ? 'bg-[#FFFFFF] text-[#1C1917] font-medium border border-[#E6E0D6] shadow-2xs'
+                      : 'text-[#57534E] hover:bg-[#EAE4DC]/60 hover:text-[#1C1917]'
+                  }`}
                 >
                   <button
                     onClick={() => navigate('category', cat.id)}
