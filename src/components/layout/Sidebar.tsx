@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createCategoryNode, deleteLifeNodeCascade, logTaskTime, updateLifeNode } from '../../db/actions';
 import { db } from '../../db/database';
 import { formatSyncError, syncWorkspaceWithSupabase } from '../../services/cloudSync';
@@ -75,6 +75,25 @@ export function Sidebar() {
   const [newCatTitle, setNewCatTitle] = useState('');
   const [newCatColor, setNewCatColor] = useState('#43647D');
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileDockRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (profileDockRef.current && !profileDockRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileOpen]);
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('ocdec_theme');
     if (saved === 'dark') return true;
@@ -412,7 +431,7 @@ export function Sidebar() {
       )}
 
       {/* Bottom-Left Active Timer + User Profile Dock */}
-      <div className="relative p-2.5 border-t border-[#E6E0D6]/80 space-y-2">
+      <div ref={profileDockRef} className="relative p-2.5 border-t border-[#E6E0D6]/80 space-y-2">
         {activeTimerTaskId && (
           <div className="px-2.5 py-2 rounded-xl bg-[#B85D38]/12 border border-[#B85D38]/25">
             {!sidebarCollapsed && (
