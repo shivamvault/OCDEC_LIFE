@@ -118,7 +118,7 @@ export function App() {
         return;
       }
 
-      if (e.altKey && e.key === 'ArrowLeft') {
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'Backspace')) {
         e.preventDefault();
         goBack();
         return;

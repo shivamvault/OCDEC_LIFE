@@ -58,11 +58,11 @@ export function MyDayView() {
   const {
     openTaskDetail,
     showToast,
+    setCommandPaletteOpen,
     activeTimerTaskId,
     timerStartedAt,
     startTimer,
     stopTimerState,
-    setCommandPaletteOpen,
   } = useAppStore();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -244,7 +244,7 @@ export function MyDayView() {
     setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const renderTaskCard = (t: TaskItem) => {
+  const renderTaskCard = (t: TaskItem, highlightPriority = false) => {
     const cat = catMap.get(t.categoryId);
     const done = t.status === 'done';
     const subDone = t.subtasks.filter((s) => s.completed).length;
@@ -256,13 +256,14 @@ export function MyDayView() {
     return (
       <div
         key={t.id}
-        className={`group min-h-[58px] flex items-center gap-3.5 px-4 py-2.5 rounded-xl border transition-all duration-150 ${
-          done
-            ? 'bg-[#F7F4EE]/70 border-[#EAE4DC] opacity-75 hover:opacity-100'
+        className={`group min-h-[58px] flex items-center gap-3.5 px-4 py-2.5 rounded-xl border transition-all duration-150 ${done
+          ? 'bg-[#F7F4EE]/70 border-[#EAE4DC] opacity-75 hover:opacity-100'
+          : highlightPriority
+            ? 'bg-white border-[#D97757]/55 shadow-[0_0_24px_-8px_rgba(217,119,87,0.35)]'
             : isPriority
               ? 'bg-white border-[#E6E0D6] border-l-[3px] border-l-[#B85D38] dark:border-l-[#E2A26E] hover:border-[#CFC6B8] hover:shadow-sm'
               : 'bg-white border-[#E6E0D6] hover:border-[#CFC6B8] hover:shadow-sm'
-        }`}
+          }`}
       >
         <button
           onClick={() => handleToggleDone(t)}
@@ -279,9 +280,8 @@ export function MyDayView() {
         {/* Task Main Content */}
         <button onClick={() => openTaskDetail(t.id)} className="flex-1 text-left min-w-0">
           <div
-            className={`text-[13.5px] font-medium truncate leading-snug ${
-              done ? 'line-through text-[#A8A29E]' : 'text-[#1C1917]'
-            }`}
+            className={`text-[13.5px] font-medium truncate leading-snug ${done ? 'line-through text-[#A8A29E]' : 'text-[#1C1917]'
+              }`}
           >
             {t.title}
           </div>
@@ -295,9 +295,8 @@ export function MyDayView() {
             )}
             {t.dueDate && (
               <span
-                className={`inline-flex items-center gap-1 font-mono-num ${
-                  isOverdue ? 'text-[#A94D4D] font-semibold' : ''
-                }`}
+                className={`inline-flex items-center gap-1 font-mono-num ${isOverdue ? 'text-[#A94D4D] font-semibold' : ''
+                  }`}
               >
                 <Calendar className="w-3 h-3" />
                 {t.dueDate === todayStr ? 'Today' : t.dueDate === tomorrowStr ? 'Tomorrow' : t.dueDate}
@@ -446,7 +445,11 @@ export function MyDayView() {
           <div className="flex-1 h-px bg-[#EAE4DC]/80 group-hover:bg-[#D6CFC5] transition-colors" />
         </button>
 
-        {!isCollapsed && <div className="space-y-2">{list.map(renderTaskCard)}</div>}
+        {!isCollapsed && (
+          <div className="space-y-2">
+            {list.map((item) => renderTaskCard(item, key === 'priorities'))}
+          </div>
+        )}
       </section>
     );
   };
@@ -533,6 +536,27 @@ export function MyDayView() {
                     style={{ width: `${overviewStats.progressPct}%` }}
                   />
                 </div>
+                <span className="text-[10px] text-white/60">Overall Progress</span>
+              </div>
+              <div className="mt-2 h-1.5 rounded-full bg-white/12 overflow-hidden">
+                <div
+                  className="h-full bg-[#5F9A6E] rounded-full transition-all duration-500"
+                  style={{ width: `${overviewStats.progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="hidden lg:flex rounded-2xl bg-[#141716]/75 backdrop-blur-md border border-white/10 px-3.5 py-2.5 items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-[#D99B66]/15 text-[#D99B66] flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white truncate">
+                  {format(today, 'EEE, d MMM')}
+                </div>
+                <div className="text-[10px] text-white/60 mt-0.5 truncate">
+                  {overviewStats.pending} tasks for today
+                </div>
               </div>
             </div>
           </div>
@@ -541,123 +565,123 @@ export function MyDayView() {
         {/* Scrollable Tasks Area ONLY */}
         <div className="flex-1 min-h-0 px-5 sm:px-7 py-3 overflow-y-auto">
           <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] text-[#8A8279]">
-                  {overviewStats.pending > 0
-                    ? `${overviewStats.pending} active task${overviewStats.pending === 1 ? '' : 's'} remaining today`
-                    : 'All tasks for today are complete'}
-                </p>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E0D6] shadow-2xs text-xs text-[#57534E]">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-[#8A8279]" />
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as MyDaySortMode)}
-                    className="bg-transparent outline-none text-xs font-medium text-[#1C1917] cursor-pointer"
-                  >
-                    {(Object.keys(SORT_LABELS) as MyDaySortMode[]).map((k) => (
-                      <option key={k} value={k}>
-                        Sort: {SORT_LABELS[k]}
-                      </option>
-                    ))}
-                  </select>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] text-[#8A8279]">
+                {overviewStats.pending > 0
+                  ? `${overviewStats.pending} active task${overviewStats.pending === 1 ? '' : 's'} remaining today`
+                  : 'All tasks for today are complete'}
+              </p>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E0D6] shadow-2xs text-xs text-[#57534E]">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#8A8279]" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as MyDaySortMode)}
+                  className="bg-transparent outline-none text-xs font-medium text-[#1C1917] cursor-pointer"
+                >
+                  {(Object.keys(SORT_LABELS) as MyDaySortMode[]).map((k) => (
+                    <option key={k} value={k}>
+                      Sort: {SORT_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {overviewStats.total === 0 && sections.upcoming.length === 0 ? (
+              <div className="py-12 flex items-center justify-center">
+                <div className="bg-white border border-[#E6E0D6] rounded-2xl px-8 py-8 text-center max-w-sm shadow-2xs space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-center mx-auto text-[#B58333]">
+                    <Sun className="w-6 h-6" />
+                  </div>
+                  <h2 className="text-base font-semibold text-[#1C1917]">Your Day Is Clear</h2>
+                  <p className="text-xs text-[#8A8279] leading-relaxed">
+                    Add tasks below to organize your day.
+                  </p>
                 </div>
               </div>
-              {overviewStats.total === 0 && sections.upcoming.length === 0 ? (
-                <div className="py-12 flex items-center justify-center">
-                  <div className="bg-white border border-[#E6E0D6] rounded-2xl px-8 py-8 text-center max-w-sm shadow-2xs space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-center mx-auto text-[#B58333]">
-                      <Sun className="w-6 h-6" />
-                    </div>
-                    <h2 className="text-base font-semibold text-[#1C1917]">Your Day Is Clear</h2>
-                    <p className="text-xs text-[#8A8279] leading-relaxed">
-                      Add tasks below to organize your day.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  {renderSection('overdue', 'Overdue', sections.overdue, 'text-[#A94D4D]')}
-                  {renderSection('priorities', "Today's Priorities", sections.priorities)}
-                  {renderSection('other', 'Other Tasks', sections.other)}
-                  {renderSection('completed', 'Completed', sections.completed, 'text-[#4A7856]')}
-                  {renderSection('upcoming', 'Upcoming', sections.upcoming)}
-                </>
-              )}
+            ) : (
+              <>
+                {renderSection('overdue', 'Overdue', sections.overdue, 'text-[#A94D4D]')}
+                {renderSection('priorities', "Today's Priorities", sections.priorities)}
+                {renderSection('other', 'Other Tasks', sections.other)}
+                {renderSection('completed', 'Completed', sections.completed, 'text-[#4A7856]')}
+                {renderSection('upcoming', 'Upcoming', sections.upcoming)}
+              </>
+            )}
           </div>
         </div>
 
         {/* Fixed Compact Bottom Quick Add Bar */}
         <div className="shrink-0 px-5 sm:px-7 pb-4 pt-2 bg-[#FAF8F5] border-t border-[#EAE4DC]/80 space-y-1.5">
-            {parsedPreview &&
-              (parsedPreview.dueDate || parsedPreview.startTime || parsedPreview.priority) && (
-                <div className="flex flex-wrap items-center gap-2 px-1 text-[11px] text-[#57534E]">
-                  <span>Detected:</span>
-                  {parsedPreview.dueDate && (
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-mono-num">
-                      {parsedPreview.dueDate === todayStr
-                        ? 'Today'
-                        : parsedPreview.dueDate === tomorrowStr
-                          ? 'Tomorrow'
-                          : parsedPreview.dueDate}
-                    </span>
-                  )}
-                  {parsedPreview.startTime && (
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-mono-num">
-                      {parsedPreview.startTime}
-                    </span>
-                  )}
-                  {parsedPreview.priority && (
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] capitalize">
-                      !{parsedPreview.priority}
-                    </span>
-                  )}
-                </div>
-              )}
-
-            <form
-              onSubmit={handleAddMyDay}
-              className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E0D6] shadow-sm focus-within:border-[#B85D38] dark:focus-within:border-[#E2A26E] focus-within:ring-2 focus-within:ring-[#B85D38]/10 transition-all"
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#B85D38]/15 dark:bg-[#E2A26E]/20 text-[#B85D38] dark:text-[#E2A26E] flex items-center justify-center shrink-0">
-                <Plus className="w-4 h-4" />
-              </span>
-              <input
-                ref={inputRef}
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Quick add ('A') · e.g. 'Review Lab 3 tomorrow at 5pm !high'"
-                className="flex-1 min-w-[160px] text-xs sm:text-sm bg-transparent outline-none text-[#1C1917] placeholder:text-[#A8A29E]"
-              />
-              <div className="flex items-center gap-1.5 ml-auto">
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  className="max-w-[160px] px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none truncate"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={newPriority}
-                  onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
-                  className="px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none capitalize"
-                >
-                  <option value="urgent">urgent</option>
-                  <option value="high">high</option>
-                  <option value="medium">medium</option>
-                  <option value="low">low</option>
-                </select>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-xl bg-[#1C1917] dark:bg-[#E2A26E] text-white dark:text-[#141210] text-xs font-semibold hover:opacity-90 shrink-0 transition-opacity"
-                >
-                  Add
-                </button>
+          {parsedPreview &&
+            (parsedPreview.dueDate || parsedPreview.startTime || parsedPreview.priority) && (
+              <div className="flex flex-wrap items-center gap-2 px-1 text-[11px] text-[#57534E]">
+                <span>Detected:</span>
+                {parsedPreview.dueDate && (
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-mono-num">
+                    {parsedPreview.dueDate === todayStr
+                      ? 'Today'
+                      : parsedPreview.dueDate === tomorrowStr
+                        ? 'Tomorrow'
+                        : parsedPreview.dueDate}
+                  </span>
+                )}
+                {parsedPreview.startTime && (
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-mono-num">
+                    {parsedPreview.startTime}
+                  </span>
+                )}
+                {parsedPreview.priority && (
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] capitalize">
+                    !{parsedPreview.priority}
+                  </span>
+                )}
               </div>
-            </form>
+            )}
+
+          <form
+            onSubmit={handleAddMyDay}
+            className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E0D6] shadow-sm focus-within:border-[#B85D38] dark:focus-within:border-[#E2A26E] focus-within:ring-2 focus-within:ring-[#B85D38]/10 transition-all"
+          >
+            <span className="w-7 h-7 rounded-lg bg-[#B85D38]/15 dark:bg-[#E2A26E]/20 text-[#B85D38] dark:text-[#E2A26E] flex items-center justify-center shrink-0">
+              <Plus className="w-4 h-4" />
+            </span>
+            <input
+              ref={inputRef}
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Quick add ('A') · e.g. 'Review Lab 3 tomorrow at 5pm !high'"
+              className="flex-1 min-w-[160px] text-xs sm:text-sm bg-transparent outline-none text-[#1C1917] placeholder:text-[#A8A29E]"
+            />
+            <div className="flex items-center gap-1.5 ml-auto">
+              <select
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                className="max-w-[160px] px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none truncate"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={newPriority}
+                onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
+                className="px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] text-[11px] text-[#57534E] outline-none capitalize"
+              >
+                <option value="urgent">urgent</option>
+                <option value="high">high</option>
+                <option value="medium">medium</option>
+                <option value="low">low</option>
+              </select>
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded-xl bg-[#1C1917] dark:bg-[#E2A26E] text-white dark:text-[#141210] text-xs font-semibold hover:opacity-90 shrink-0 transition-opacity"
+              >
+                Add
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
