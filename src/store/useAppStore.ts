@@ -26,6 +26,41 @@ export interface NavLocation {
   nodeId: string | null;
 }
 
+const VALID_VIEWS: AppView[] = [
+  'my-day',
+  'calendar',
+  'life-map',
+  'habits',
+  'goals',
+  'focus',
+  'scratch-board',
+  'integrations',
+  'settings',
+  'category',
+];
+
+function toRouteHash(view: AppView, nodeId: string | null): string {
+  return view === 'category' && nodeId ? `#/category/${encodeURIComponent(nodeId)}` : `#/${view}`;
+}
+
+function parseRouteLocation(): NavLocation {
+  if (typeof window === 'undefined') return { view: 'my-day', nodeId: null };
+  const state = window.history.state as Partial<NavLocation> | null;
+  if (state?.view && VALID_VIEWS.includes(state.view)) {
+    return { view: state.view, nodeId: state.nodeId ?? null };
+  }
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  if (!hash) return { view: 'my-day', nodeId: null };
+  const [seg, param] = hash.split('/');
+  if (VALID_VIEWS.includes(seg as AppView)) {
+    return {
+      view: seg as AppView,
+      nodeId: seg === 'category' && param ? decodeURIComponent(param) : null,
+    };
+  }
+  return { view: 'my-day', nodeId: null };
+}
+
 interface AppUIState {
   activeView: AppView;
   activeNodeId: string | null;
@@ -46,6 +81,7 @@ interface AppUIState {
   dismissedNotifIds: string[];
 
   navigate: (view: AppView, nodeId?: string | null) => void;
+  syncFromHistory: (view: AppView, nodeId?: string | null) => void;
   goBack: () => void;
   goForward: () => void;
   openTaskDetail: (taskId: string | null) => void;
@@ -63,9 +99,15 @@ interface AppUIState {
   clearAllNotifs: (ids: string[]) => void;
 }
 
-export const useAppStore = create<AppUIState>((set) => ({
-  activeView: 'my-day',
-  activeNodeId: null,
+export const useAppStore = create<AppUIState>((set) => {
+  const initial = parseRouteLocation();
+  if (typeof window !== 'undefined') {
+    window.history.replaceState(initial, '', toRouteHash(initial.view, initial.nodeId));
+  }
+
+  return {
+  activeView: initial.view,
+  activeNodeId: initial.nodeId,
   navHistory: [],
   navForward: [],
   selectedTaskId: null,
@@ -85,6 +127,9 @@ export const useAppStore = create<AppUIState>((set) => ({
   navigate: (view, nodeId = null) =>
     set((s) => {
       if (s.activeView === view && s.activeNodeId === nodeId) return s;
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ view, nodeId }, '', toRouteHash(view, nodeId));
+      }
       const nextHistory = [...s.navHistory, { view: s.activeView, nodeId: s.activeNodeId }].slice(-50);
       return {
         activeView: view,
@@ -94,7 +139,20 @@ export const useAppStore = create<AppUIState>((set) => ({
       };
     }),
 
-  goBack: () =>
+  syncFromHistory: (view, nodeId = null) =>
+    set((s) => {
+      if (s.activeView === view && s.activeNodeId === nodeId) return s;
+      return {
+        activeView: view,
+        activeNodeId: nodeId,
+      };
+    }),
+
+  goBack: () => {
+    if (typeof window !== 'undefined') {
+      window.history.back();
+      return;
+    }
     set((s) => {
       if (s.navHistory.length === 0) return s;
       const prev = s.navHistory[s.navHistory.length - 1];
@@ -104,9 +162,14 @@ export const useAppStore = create<AppUIState>((set) => ({
         navHistory: s.navHistory.slice(0, -1),
         navForward: [{ view: s.activeView, nodeId: s.activeNodeId }, ...s.navForward].slice(0, 50),
       };
-    }),
+    });
+  },
 
-  goForward: () =>
+  goForward: () => {
+    if (typeof window !== 'undefined') {
+      window.history.forward();
+      return;
+    }
     set((s) => {
       if (s.navForward.length === 0) return s;
       const next = s.navForward[0];
@@ -116,7 +179,8 @@ export const useAppStore = create<AppUIState>((set) => ({
         navHistory: [...s.navHistory, { view: s.activeView, nodeId: s.activeNodeId }].slice(-50),
         navForward: s.navForward.slice(1),
       };
-    }),
+    });
+  },
 
   openTaskDetail: (taskId) => set({ selectedTaskId: taskId }),
   setQuickAddOpen: (open) => set({ quickAddOpen: open }),
@@ -148,4 +212,5 @@ export const useAppStore = create<AppUIState>((set) => ({
       saveDismissedNotifs(next);
       return { dismissedNotifIds: next };
     }),
-}));
+  };
+});

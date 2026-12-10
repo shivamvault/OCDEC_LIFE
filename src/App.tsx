@@ -33,6 +33,7 @@ export function App() {
     activeView,
     activeNodeId,
     navigate,
+    syncFromHistory,
     goBack,
     goForward,
     setQuickAddOpen,
@@ -48,17 +49,38 @@ export function App() {
   const notifiedTasks = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    const minSplash = new Promise<void>((res) => setTimeout(res, 780));
-    Promise.all([
-      ensureSeeded(db).catch((err) => {
+    ensureSeeded(db)
+      .catch((err) => {
         setInitError(err instanceof Error ? err.message : 'Failed to initialize local database');
-      }),
-      minSplash,
-    ]).then(() => {
-      setReady(true);
-      setTimeout(() => setSplashVisible(false), 260);
-    });
+      })
+      .finally(() => {
+        setReady(true);
+        setSplashVisible(false);
+      });
   }, []);
+
+  // Sync browser Back/Forward buttons & trackpad two-finger swipe gestures
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const state = e.state as { view?: string; nodeId?: string | null } | null;
+      if (state?.view) {
+        syncFromHistory(state.view as typeof activeView, state.nodeId ?? null);
+      } else {
+        const hash = window.location.hash.replace(/^#\/?/, '');
+        const [seg, param] = hash.split('/');
+        if (seg) {
+          syncFromHistory(
+            seg as typeof activeView,
+            seg === 'category' && param ? decodeURIComponent(param) : null
+          );
+        } else {
+          syncFromHistory('my-day', null);
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [syncFromHistory]);
 
   // Due-task browser notification scheduler
   useEffect(() => {
