@@ -124,21 +124,21 @@ function ScratchBoardCanvas() {
         const now = new Date().toISOString();
         const record: ScratchBoardRecord = existing
           ? {
-              ...existing,
-              nodes: boardNodes,
-              edges: boardEdges,
-              updatedAt: now,
-              version: (existing.version ?? 1) + 1,
-              syncStatus: 'pending',
-            }
+            ...existing,
+            nodes: boardNodes,
+            edges: boardEdges,
+            updatedAt: now,
+            version: (existing.version ?? 1) + 1,
+            syncStatus: 'pending',
+          }
           : {
-              ...createSyncMeta(),
-              id: ACTIVE_BOARD_ID,
-              title: 'Temporary Mind Map',
-              isActive: true,
-              nodes: boardNodes,
-              edges: boardEdges,
-            };
+            ...createSyncMeta(),
+            id: ACTIVE_BOARD_ID,
+            title: 'Temporary Mind Map',
+            isActive: true,
+            nodes: boardNodes,
+            edges: boardEdges,
+          };
         await db.scratchBoards.put(record);
       } catch {
         // Ignore transient IndexedDB errors on rapid edits
@@ -286,9 +286,19 @@ function ScratchBoardCanvas() {
   }, [nodes, handleSpawnConnected, handleUpdateNode, handleDeleteNode]);
 
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<Node>([]);
+  const initialFitDoneRef = useRef(false);
   useEffect(() => {
     setRfNodes(flowNodesInput);
   }, [flowNodesInput, setRfNodes]);
+
+  // Always fit Temp Board to window after loading saved nodes from IndexedDB
+  useEffect(() => {
+    if (!loaded || initialFitDoneRef.current || rfNodes.length === 0) return;
+    initialFitDoneRef.current = true;
+    requestAnimationFrame(() => {
+      setTimeout(() => fitView({ padding: 0.25, maxZoom: 1, duration: 250 }), 60);
+    });
+  }, [loaded, rfNodes.length, fitView]);
 
   const flowEdges: Edge[] = useMemo(() => {
     const map = new Map(nodes.map((n) => [n.id, n]));
@@ -667,9 +677,8 @@ function ScratchBoardCanvas() {
                   <button
                     key={c}
                     onClick={() => setEditingNode({ ...editingNode, color: c })}
-                    className={`w-6 h-6 rounded-full border-2 ${
-                      editingNode.color === c ? 'border-[#1C1917] scale-110' : 'border-transparent'
-                    }`}
+                    className={`w-6 h-6 rounded-full border-2 ${editingNode.color === c ? 'border-[#1C1917] scale-110' : 'border-transparent'
+                      }`}
                     style={{ backgroundColor: c }}
                   />
                 ))}
@@ -684,11 +693,10 @@ function ScratchBoardCanvas() {
                   onClick={() =>
                     setEditingNode({ ...editingNode, width: undefined, height: undefined })
                   }
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
-                    !editingNode.width && !editingNode.height
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${!editingNode.width && !editingNode.height
                       ? 'border-[#B85D38] bg-[#B85D38]/10 text-[#B85D38]'
                       : 'border-[#E6E0D6] bg-[#FAF8F5] text-[#1C1917] hover:border-[#B85D38]'
-                  }`}
+                    }`}
                 >
                   Auto-fit
                 </button>
