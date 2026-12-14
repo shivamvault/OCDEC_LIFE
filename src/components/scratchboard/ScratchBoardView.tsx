@@ -615,11 +615,24 @@ function ScratchBoardCanvas() {
 
             <div className="space-y-2.5">
               <label className="block text-[11px] font-medium text-[#57534E]">Tile Size</label>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingNode({ ...editingNode, width: undefined, height: undefined })
+                  }
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                    !editingNode.width && !editingNode.height
+                      ? 'border-[#B85D38] bg-[#B85D38]/10 text-[#B85D38]'
+                      : 'border-[#E6E0D6] bg-[#FAF8F5] text-[#1C1917] hover:border-[#B85D38]'
+                  }`}
+                >
+                  Auto-fit
+                </button>
                 {(
                   [
-                    { label: 'Small', w: 170, h: 80 },
-                    { label: 'Medium', w: 220, h: 120 },
+                    { label: 'Compact', w: 140, h: 42 },
+                    { label: 'Medium', w: 210, h: 100 },
                     { label: 'Large', w: 300, h: 175 },
                   ] as const
                 ).map((preset) => (
@@ -638,13 +651,13 @@ function ScratchBoardCanvas() {
               <div className="grid grid-cols-2 gap-3 text-[11px]">
                 <div>
                   <span className="text-[#8A8279] block mb-1">
-                    Width: <span className="font-mono-num text-[#1C1917]">{editingNode.width ?? 200}px</span>
+                    Width: <span className="font-mono-num text-[#1C1917]">{editingNode.width ? `${editingNode.width}px` : 'Auto'}</span>
                   </span>
                   <input
                     type="range"
-                    min={155}
+                    min={90}
                     max={440}
-                    value={editingNode.width ?? 200}
+                    value={editingNode.width ?? 160}
                     onChange={(e) =>
                       setEditingNode({ ...editingNode, width: Number(e.target.value) })
                     }
@@ -653,13 +666,13 @@ function ScratchBoardCanvas() {
                 </div>
                 <div>
                   <span className="text-[#8A8279] block mb-1">
-                    Height: <span className="font-mono-num text-[#1C1917]">{editingNode.height ?? 110}px</span>
+                    Height: <span className="font-mono-num text-[#1C1917]">{editingNode.height ? `${editingNode.height}px` : 'Auto'}</span>
                   </span>
                   <input
                     type="range"
-                    min={70}
+                    min={36}
                     max={360}
-                    value={editingNode.height ?? 110}
+                    value={editingNode.height ?? 44}
                     onChange={(e) =>
                       setEditingNode({ ...editingNode, height: Number(e.target.value) })
                     }

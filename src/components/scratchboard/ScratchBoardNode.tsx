@@ -67,13 +67,13 @@ function AutoGrowTextarea({
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.max(44, el.scrollHeight)}px`;
+    el.style.height = `${Math.max(36, el.scrollHeight)}px`;
   }, [value]);
 
   return (
     <textarea
       ref={ref}
-      rows={2}
+      rows={1}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {
@@ -95,6 +95,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     data as ScratchNodeData;
   const [newCheck, setNewCheck] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [resizingSize, setResizingSize] = useState<{ w: number; h: number } | null>(null);
 
   // Exit edit mode when node is deselected
   useEffect(() => {
@@ -103,20 +104,35 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     }
   }, [selected, isEditing]);
 
+  const activeW = resizingSize?.w ?? item.width;
+  const activeH = resizingSize?.h ?? item.height;
+  const isCropped = Boolean(activeW || activeH);
+
   const resizer = (
     <NodeResizer
       isVisible={Boolean(selected)}
-      minWidth={170}
-      minHeight={76}
-      lineStyle={{ borderColor: '#B85D38', borderWidth: 1.5 }}
+      minWidth={90}
+      minHeight={36}
+      lineStyle={{
+        borderColor: '#B85D38',
+        borderWidth: 1.5,
+        borderStyle: resizingSize ? 'dashed' : 'solid',
+      }}
       handleStyle={{
-        width: 8,
-        height: 8,
+        width: 9,
+        height: 9,
         borderRadius: 3,
         backgroundColor: '#B85D38',
         border: '1.5px solid #FFFFFF',
       }}
+      onResize={(_, params) => {
+        setResizingSize({
+          w: Math.round(params.width),
+          h: Math.round(params.height),
+        });
+      }}
       onResizeEnd={(_, params) => {
+        setResizingSize(null);
         onUpdateNode(item.id, {
           width: Math.round(params.width),
           height: Math.round(params.height),
@@ -125,75 +141,83 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     />
   );
 
+  const liveCropBadge = resizingSize ? (
+    <div className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded-md bg-[#1C1917] text-[#FAF8F5] text-[10px] font-mono-num whitespace-nowrap shadow-md border border-white/15">
+      {resizingSize.w} × {resizingSize.h} px
+    </div>
+  ) : null;
+
   const quickBar = (
     <div
-      className={`absolute -top-3.5 right-2 transition-all duration-150 flex items-center gap-0.5 bg-white border border-[#E6E0D6] rounded-lg px-1 py-0.5 shadow-md z-10 ${
+      className={`absolute -top-7 right-1 pb-1.5 z-20 transition-all duration-150 ${
         isEditing
-          ? 'opacity-100 translate-y-0'
-          : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0'
+          ? 'opacity-100 translate-y-0 pointer-events-auto'
+          : 'opacity-0 translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto'
       }`}
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          setIsEditing((v) => !v);
-        }}
-        title={isEditing ? 'Finish editing' : 'Edit tile content'}
-        className={`p-1 rounded-md transition-colors ${
-          isEditing
-            ? 'bg-[#4A7856] text-white hover:opacity-90'
-            : 'hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#B85D38]'
-        }`}
-      >
-        {isEditing ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onSpawnConnected(item, 'tile');
-        }}
-        title="Connect new tile"
-        className="p-1 rounded-md hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#1C1917]"
-      >
-        <Plus className="w-3 h-3" />
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onSpawnConnected(item, 'sticky');
-        }}
-        title="Connect sticky note"
-        className="p-1 rounded-md hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#B58333]"
-      >
-        <StickyNote className="w-3 h-3" />
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onCustomizeNode(item);
-        }}
-        title="Customize"
-        className="p-1 rounded-md hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#1C1917]"
-      >
-        <Palette className="w-3 h-3" />
-      </button>
-      {item.kind !== 'center' && (
+      <div className="flex items-center gap-0.5 bg-white border border-[#E6E0D6] rounded-lg px-1 py-0.5 shadow-md">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onDeleteNode(item.id);
+            setIsEditing((v) => !v);
           }}
-          title="Delete"
-          className="p-1 rounded-md hover:bg-[#FAEEEE] text-[#8A8279] hover:text-[#A94D4D]"
+          title={isEditing ? 'Finish editing' : 'Edit tile content'}
+          className={`p-1 rounded-md transition-colors ${
+            isEditing
+              ? 'bg-[#4A7856] text-white hover:opacity-90'
+              : 'hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#B85D38]'
+          }`}
         >
-          <Trash2 className="w-3 h-3" />
+          {isEditing ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
         </button>
-      )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSpawnConnected(item, 'tile');
+          }}
+          title="Connect new tile"
+          className="p-1 rounded-md hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#1C1917]"
+        >
+          <Plus className="w-3 h-3" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSpawnConnected(item, 'sticky');
+          }}
+          title="Connect sticky note"
+          className="p-1 rounded-md hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#B58333]"
+        >
+          <StickyNote className="w-3 h-3" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCustomizeNode(item);
+          }}
+          title="Customize & Size"
+          className="p-1 rounded-md hover:bg-[#F5F2EC] text-[#57534E] hover:text-[#1C1917]"
+        >
+          <Palette className="w-3 h-3" />
+        </button>
+        {item.kind !== 'center' && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteNode(item.id);
+            }}
+            title="Delete"
+            className="p-1 rounded-md hover:bg-[#FAEEEE] text-[#8A8279] hover:text-[#A94D4D]"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -202,21 +226,22 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     return (
       <div
         style={{
-          width: item.width ?? 'auto',
-          minWidth: 215,
-          maxWidth: item.width ? undefined : 320,
-          minHeight: item.height ?? 84,
+          width: activeW ?? 'auto',
+          height: activeH ?? 'auto',
+          minWidth: activeW ? undefined : 185,
+          maxWidth: activeW ? undefined : 300,
         }}
-        className={`group relative bg-[#1C1917] text-[#FAF8F5] rounded-2xl px-5 py-4 shadow-[0_14px_36px_-8px_rgba(28,25,23,0.4)] border transition-all ${
-          selected ? 'border-[#B85D38] ring-4 ring-[#B85D38]/20' : 'border-[#3A3530]'
-        }`}
+        className={`group relative bg-[#1C1917] text-[#FAF8F5] rounded-2xl px-4 py-3 shadow-[0_14px_36px_-8px_rgba(28,25,23,0.4)] border transition-all ${
+          isCropped ? 'overflow-hidden' : ''
+        } ${selected ? 'border-[#B85D38] ring-4 ring-[#B85D38]/20' : 'border-[#3A3530]'}`}
       >
         {resizer}
         <FourSideHandles isCenter />
         {quickBar}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#B85D38] flex items-center justify-center text-white shrink-0">
-            <Sparkles className="w-5 h-5" />
+        {liveCropBadge}
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#B85D38] flex items-center justify-center text-white shrink-0">
+            <Sparkles className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
             {isEditing ? (
@@ -228,40 +253,41 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
                   if (e.key === 'Enter' || e.key === 'Escape') setIsEditing(false);
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="nodrag bg-white/10 rounded-lg px-2 py-0.5 font-serif-display text-2xl leading-none text-[#FAF8F5] outline-none w-full"
+                className="nodrag bg-white/10 rounded-lg px-2 py-0.5 font-serif-display text-xl leading-none text-[#FAF8F5] outline-none w-full"
               />
             ) : (
-              <div className="font-serif-display text-2xl leading-tight text-[#FAF8F5] break-words">
+              <div className="font-serif-display text-xl leading-tight text-[#FAF8F5] break-words">
                 {item.title || 'Central Idea'}
               </div>
             )}
-            <p className="text-[10px] text-[#C7BFB4] mt-1">Center Hub · Hover for Pen &amp; Branch</p>
+            <p className="text-[10px] text-[#C7BFB4] mt-0.5">Center Hub</p>
           </div>
         </div>
       </div>
     );
   }
 
-  // SMALL STICKY NOTE (Auto-sizes to content; Pen enables editing)
+  // SMALL STICKY NOTE (Auto-sizes tightly; crops cleanly when resized)
   if (item.kind === 'sticky') {
     return (
       <div
         style={{
-          width: item.width ?? 'auto',
-          minWidth: 190,
-          maxWidth: item.width ? undefined : 300,
-          minHeight: item.height ?? 110,
+          width: activeW ?? 'auto',
+          height: activeH ?? 'auto',
+          minWidth: activeW ? undefined : 145,
+          maxWidth: activeW ? undefined : 280,
           backgroundColor: STICKY_BG[item.color] ?? '#FBF5E6',
           borderColor: selected ? '#B85D38' : `${item.color}45`,
         }}
-        className={`group relative rounded-2xl border-2 p-3.5 shadow-sm transition-all flex flex-col ${
-          selected ? 'ring-2 ring-[#B85D38]/25 shadow-md' : ''
-        }`}
+        className={`group relative rounded-2xl border-2 px-3 py-2.5 shadow-sm transition-all flex flex-col ${
+          isCropped ? 'overflow-hidden' : ''
+        } ${selected ? 'ring-2 ring-[#B85D38]/25 shadow-md' : ''}`}
       >
         {resizer}
         <FourSideHandles />
         {quickBar}
-        <div className="flex items-center gap-1.5 mb-1.5">
+        {liveCropBadge}
+        <div className="flex items-center gap-1.5">
           <StickyNote className="w-3 h-3 shrink-0" style={{ color: item.color }} />
           {isEditing ? (
             <input
@@ -292,46 +318,43 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             onDone={() => setIsEditing(false)}
             placeholder="Jot a quick thought..."
             style={{ color: '#1C1917' }}
-            className="nodrag w-full bg-black/5 rounded-lg p-1.5 text-xs !text-[#1C1917] placeholder:!text-[#6B6257] outline-none resize-none leading-relaxed overflow-hidden"
+            className="nodrag mt-1 w-full bg-black/5 rounded-lg p-1.5 text-xs !text-[#1C1917] placeholder:!text-[#6B6257] outline-none resize-none leading-snug overflow-hidden"
           />
         ) : (
-          <div
-            style={{ color: '#1C1917' }}
-            className="text-xs !text-[#1C1917] leading-relaxed whitespace-pre-wrap break-words"
-          >
-            {item.content?.trim() ? (
-              item.content
-            ) : (
-              <span style={{ color: '#6B6257' }} className="italic">
-                Click the pen icon to edit...
-              </span>
-            )}
-          </div>
+          item.content?.trim() && (
+            <div
+              style={{ color: '#1C1917' }}
+              className="mt-1 text-xs !text-[#1C1917] leading-snug whitespace-pre-wrap break-words"
+            >
+              {item.content}
+            </div>
+          )
         )}
       </div>
     );
   }
 
-  // CHECKLIST CARD (Auto-sizes to all items without cropping)
+  // CHECKLIST CARD (Auto-sizes tightly; crops cleanly when resized)
   if (item.kind === 'checklist') {
     const list = item.checklistItems ?? [];
     return (
       <div
         style={{
-          width: item.width ?? 'auto',
-          minWidth: 215,
-          maxWidth: item.width ? undefined : 320,
-          minHeight: item.height ?? 110,
+          width: activeW ?? 'auto',
+          height: activeH ?? 'auto',
+          minWidth: activeW ? undefined : 170,
+          maxWidth: activeW ? undefined : 300,
           borderTopWidth: '3.5px',
           borderTopColor: item.color,
         }}
-        className={`group relative bg-white rounded-2xl border p-3.5 shadow-sm space-y-2 flex flex-col ${
-          selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'
-        }`}
+        className={`group relative bg-white rounded-2xl border px-3 py-2.5 shadow-sm space-y-1.5 flex flex-col ${
+          isCropped ? 'overflow-hidden' : ''
+        } ${selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'}`}
       >
         {resizer}
         <FourSideHandles />
         {quickBar}
+        {liveCropBadge}
         <div className="flex items-center gap-1.5">
           <CheckSquare className="w-3.5 h-3.5 shrink-0" style={{ color: item.color }} />
           {isEditing ? (
@@ -352,29 +375,31 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           )}
         </div>
 
-        <div className="space-y-1">
-          {list.map((c) => (
-            <label
-              key={c.id}
-              onPointerDown={(e) => e.stopPropagation()}
-              className="nodrag flex items-start gap-1.5 text-[11px] cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={c.done}
-                onChange={() =>
-                  onUpdateNode(item.id, {
-                    checklistItems: list.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)),
-                  })
-                }
-                className="accent-[#4A7856] mt-0.5 shrink-0"
-              />
-              <span className={`break-words ${c.done ? 'line-through text-[#A8A29E]' : 'text-[#1C1917]'}`}>
-                {c.text}
-              </span>
-            </label>
-          ))}
-        </div>
+        {list.length > 0 && (
+          <div className="space-y-1">
+            {list.map((c) => (
+              <label
+                key={c.id}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="nodrag flex items-start gap-1.5 text-[11px] cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={c.done}
+                  onChange={() =>
+                    onUpdateNode(item.id, {
+                      checklistItems: list.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)),
+                    })
+                  }
+                  className="accent-[#4A7856] mt-0.5 shrink-0"
+                />
+                <span className={`break-words ${c.done ? 'line-through text-[#A8A29E]' : 'text-[#1C1917]'}`}>
+                  {c.text}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
 
         {isEditing && (
           <form
@@ -409,20 +434,21 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     return (
       <div
         style={{
-          width: item.width ?? 'auto',
-          minWidth: 205,
-          maxWidth: item.width ? undefined : 320,
-          minHeight: item.height ?? 84,
+          width: activeW ?? 'auto',
+          height: activeH ?? 'auto',
+          minWidth: activeW ? undefined : 165,
+          maxWidth: activeW ? undefined : 300,
           borderLeftWidth: '3.5px',
           borderLeftColor: item.color,
         }}
-        className={`group relative bg-white rounded-xl border p-3 shadow-sm space-y-1.5 ${
-          selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'
-        }`}
+        className={`group relative bg-white rounded-xl border px-3 py-2 shadow-sm space-y-1 ${
+          isCropped ? 'overflow-hidden' : ''
+        } ${selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'}`}
       >
         {resizer}
         <FourSideHandles />
         {quickBar}
+        {liveCropBadge}
         <div className="flex items-center gap-1.5">
           <LinkIcon className="w-3.5 h-3.5 shrink-0" style={{ color: item.color }} />
           {isEditing ? (
@@ -447,7 +473,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
               target="_blank"
               rel="noreferrer"
               onPointerDown={(e) => e.stopPropagation()}
-              className="nodrag p-1 rounded hover:bg-[#FAF8F5] text-[#43647D] shrink-0"
+              className="nodrag p-0.5 rounded hover:bg-[#FAF8F5] text-[#43647D] shrink-0"
               title="Open link"
             >
               <ExternalLink className="w-3 h-3" />
@@ -466,34 +492,37 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             className="nodrag w-full text-[10px] font-mono-num text-[#8A8279] bg-[#FAF8F5] px-2 py-1 rounded-lg outline-none"
           />
         ) : (
-          <div className="text-[10px] font-mono-num text-[#8A8279] break-all">
-            {item.url || 'Click pen to add URL'}
-          </div>
+          item.url?.trim() && (
+            <div className="text-[10px] font-mono-num text-[#8A8279] break-all">
+              {item.url}
+            </div>
+          )
         )}
       </div>
     );
   }
 
-  // DEFAULT IDEA / DOT TILE (Auto-sizes to content; Pen enables editing)
+  // DEFAULT IDEA / DOT TILE (Compact snug fit around content; crops cleanly when resized)
   return (
     <div
       style={{
-        width: item.width ?? 'auto',
-        minWidth: 185,
-        maxWidth: item.width ? undefined : 320,
-        minHeight: item.height ?? 78,
+        width: activeW ?? 'auto',
+        height: activeH ?? 'auto',
+        minWidth: activeW ? undefined : 110,
+        maxWidth: activeW ? undefined : 280,
         borderLeftWidth: '3.5px',
         borderLeftColor: item.color,
       }}
-      className={`group relative bg-white rounded-xl border px-3.5 py-2.5 shadow-sm ${
-        selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'
-      }`}
+      className={`group relative bg-white rounded-xl border px-3 py-2 shadow-sm ${
+        isCropped ? 'overflow-hidden' : ''
+      } ${selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'}`}
     >
       {resizer}
       <FourSideHandles />
       {quickBar}
+      {liveCropBadge}
       <div className="flex items-start gap-2">
-        <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style={{ backgroundColor: item.color }} />
+        <span className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ backgroundColor: item.color }} />
         {isEditing ? (
           <input
             autoFocus
@@ -506,7 +535,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] outline-none w-full"
           />
         ) : (
-          <div className="text-xs font-semibold text-[#1C1917] break-words flex-1">
+          <div className="text-xs font-semibold text-[#1C1917] break-words flex-1 leading-snug">
             {item.title || 'Idea Tile'}
           </div>
         )}
@@ -517,11 +546,11 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           onChange={(val) => onUpdateNode(item.id, { content: val })}
           onDone={() => setIsEditing(false)}
           placeholder="Add note..."
-          className="nodrag mt-1.5 w-full bg-[#FAF8F5] rounded-lg p-1.5 text-[11px] text-[#57534E] outline-none resize-none leading-relaxed overflow-hidden"
+          className="nodrag mt-1.5 w-full bg-[#FAF8F5] rounded-lg p-1.5 text-[11px] text-[#57534E] outline-none resize-none leading-snug overflow-hidden"
         />
       ) : (
         item.content?.trim() && (
-          <div className="mt-1 text-[11px] text-[#6E675F] whitespace-pre-wrap break-words leading-relaxed">
+          <div className="mt-1 text-[11px] text-[#6E675F] whitespace-pre-wrap break-words leading-snug">
             {item.content}
           </div>
         )

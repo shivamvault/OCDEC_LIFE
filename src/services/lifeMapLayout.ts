@@ -182,11 +182,11 @@ export function computeRadialLifeMapLayout(nodes: LifeNode[]): NodePositionUpdat
 
 function getScratchNodeBox(node: ScratchBoardNode): BoxSize {
   if (node.width && node.height) return { w: node.width, h: node.height };
-  if (node.kind === 'center') return { w: node.width ?? 230, h: node.height ?? 85 };
-  if (node.kind === 'sticky') return { w: node.width ?? 195, h: node.height ?? 125 };
-  if (node.kind === 'checklist') return { w: node.width ?? 225, h: node.height ?? 145 };
-  if (node.kind === 'link') return { w: node.width ?? 235, h: node.height ?? 100 };
-  return { w: node.width ?? 215, h: node.height ?? 105 };
+  if (node.kind === 'center') return { w: node.width ?? 210, h: node.height ?? 72 };
+  if (node.kind === 'sticky') return { w: node.width ?? 175, h: node.height ?? (node.content ? 96 : 56) };
+  if (node.kind === 'checklist') return { w: node.width ?? 195, h: node.height ?? 92 };
+  if (node.kind === 'link') return { w: node.width ?? 185, h: node.height ?? 64 };
+  return { w: node.width ?? 155, h: node.height ?? (node.content ? 72 : 44) };
 }
 
 /**
