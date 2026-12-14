@@ -101,6 +101,17 @@ export function Sidebar() {
     if (saved === 'light') return false;
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   });
+  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg' | 'xl'>(() => {
+    const saved = localStorage.getItem('ocdec_font_scale');
+    return saved === 'sm' || saved === 'lg' || saved === 'xl' ? saved : 'md';
+  });
+
+  const handleSetFontScale = (scale: 'sm' | 'md' | 'lg' | 'xl') => {
+    const map = { sm: '14px', md: '16px', lg: '17.5px', xl: '19px' };
+    setFontScale(scale);
+    localStorage.setItem('ocdec_font_scale', scale);
+    document.documentElement.style.fontSize = map[scale];
+  };
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('ocdec_profile_avatar') ?? '');
   const [nameDraft, setNameDraft] = useState('');
 
@@ -571,6 +582,26 @@ export function Sidebar() {
                   {darkMode ? 'Dark' : 'Light'}
                 </span>
               </button>
+
+              <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[#1C1917]">
+                <span className="text-[11px] text-[#57534E]">Text Size</span>
+                <div className="flex items-center gap-1">
+                  {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => handleSetFontScale(sz)}
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold uppercase transition-colors ${
+                        fontScale === sz
+                          ? 'bg-[#1C1917] dark:bg-[#E2A26E] text-white dark:text-[#141210]'
+                          : 'bg-[#FAF8F5] text-[#57534E] hover:bg-[#EAE4DC]'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <button
                 onClick={() => {

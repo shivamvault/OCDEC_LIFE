@@ -713,6 +713,36 @@ function ScratchBoardCanvas() {
               </div>
             </div>
 
+            <div>
+              <label className="block text-[11px] font-medium text-[#57534E] mb-1.5">Text Size</label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { id: 'sm', label: 'Small' },
+                    { id: 'md', label: 'Normal' },
+                    { id: 'lg', label: 'Large' },
+                    { id: 'xl', label: 'XL' },
+                  ] as const
+                ).map((t) => {
+                  const active = (editingNode.textSize ?? 'md') === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setEditingNode({ ...editingNode, textSize: t.id })}
+                      className={`px-2 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-[#B85D38] bg-[#B85D38]/10 text-[#B85D38]'
+                          : 'border-[#E6E0D6] bg-[#FAF8F5] text-[#1C1917] hover:border-[#B85D38]'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="space-y-2.5">
               <label className="block text-[11px] font-medium text-[#57534E]">Tile Size</label>
               <div className="flex flex-wrap gap-1.5">

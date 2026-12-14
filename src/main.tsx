@@ -9,6 +9,12 @@ const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches 
 const shouldBeDark = savedTheme ? savedTheme === 'dark' : prefersDark;
 document.documentElement.classList.toggle('dark', shouldBeDark);
 
+const savedFontScale = localStorage.getItem('ocdec_font_scale');
+const FONT_SCALES: Record<string, string> = { sm: '14px', md: '16px', lg: '17.5px', xl: '19px' };
+if (savedFontScale && FONT_SCALES[savedFontScale]) {
+  document.documentElement.style.fontSize = FONT_SCALES[savedFontScale];
+}
+
 window.addEventListener('error', (event) => {
   console.error('[OCDEC Global Error]', event.error || event.message);
 });

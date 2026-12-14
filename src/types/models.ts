@@ -278,6 +278,7 @@ export interface ScratchBoardNode {
   position: { x: number; y: number };
   width?: number;
   height?: number;
+  textSize?: 'sm' | 'md' | 'lg' | 'xl';
   checklistItems?: Array<{ id: string; text: string; done: boolean }>;
 }
 

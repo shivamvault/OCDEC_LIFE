@@ -126,25 +126,33 @@ function drawCurvedEdge(
   }
 }
 
+const EXPORT_TEXT_SCALE = {
+  sm: { center: 16, title: 11, body: 10 },
+  md: { center: 18, title: 12, body: 11 },
+  lg: { center: 22, title: 15, body: 13 },
+  xl: { center: 26, title: 18, body: 15 },
+} as const;
+
 function measureScratchBox(node: ScratchBoardNode, ctx: CanvasRenderingContext2D) {
-  const maxW = node.width ?? (node.kind === 'center' ? 230 : 250);
+  const ts = EXPORT_TEXT_SCALE[node.textSize ?? 'md'];
+  const maxW = node.width ?? (node.kind === 'center' ? 240 : 260);
   const innerW = Math.max(90, maxW - 28);
   ctx.font =
     node.kind === 'center'
-      ? '600 18px "Instrument Serif", Georgia, serif'
-      : '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ? `600 ${ts.center}px "Instrument Serif", Georgia, serif`
+      : `600 ${ts.title}px "Plus Jakarta Sans", system-ui, sans-serif`;
   const titleLines = wrapText(ctx, node.title || 'Idea', innerW);
   const titleMaxW = Math.max(...titleLines.map((l) => ctx.measureText(l).width), 60);
 
   let extraH = 0;
   let bodyLines: string[] = [];
   if (node.content?.trim()) {
-    ctx.font = '400 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = `400 ${ts.body}px "Plus Jakarta Sans", system-ui, sans-serif`;
     bodyLines = wrapText(ctx, node.content.trim(), innerW);
-    extraH += bodyLines.length * 15 + 6;
+    extraH += bodyLines.length * (ts.body + 4) + 6;
   }
   if (node.kind === 'checklist' && node.checklistItems?.length) {
-    extraH += node.checklistItems.length * 18 + 6;
+    extraH += node.checklistItems.length * (ts.body + 7) + 6;
   }
   if (node.kind === 'link' && node.url) {
     extraH += 16;
@@ -153,12 +161,13 @@ function measureScratchBox(node: ScratchBoardNode, ctx: CanvasRenderingContext2D
     extraH += 16;
   }
 
-  const autoW = Math.min(280, Math.max(120, Math.ceil(titleMaxW + (node.kind === 'center' ? 76 : 48))));
+  const autoW = Math.min(300, Math.max(120, Math.ceil(titleMaxW + (node.kind === 'center' ? 76 : 48))));
   const w = node.width ?? autoW;
-  const autoH = Math.max(node.kind === 'center' ? 68 : 40, titleLines.length * 16 + extraH + 20);
+  const lineH = (node.kind === 'center' ? ts.center : ts.title) + 4;
+  const autoH = Math.max(node.kind === 'center' ? 68 : 40, titleLines.length * lineH + extraH + 20);
   const h = node.height ?? autoH;
 
-  return { x: node.position.x, y: node.position.y, w, h, titleLines, bodyLines };
+  return { x: node.position.x, y: node.position.y, w, h, titleLines, bodyLines, ts };
 }
 
 export async function renderScratchBoardToPng(
@@ -297,20 +306,20 @@ export async function renderScratchBoardToPng(
             : '#1C1917';
     ctx.font =
       n.kind === 'center'
-        ? '600 18px Georgia, serif'
-        : '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ? `600 ${b.ts.center}px Georgia, serif`
+        : `600 ${b.ts.title}px "Plus Jakarta Sans", system-ui, sans-serif`;
     for (const line of b.titleLines) {
       ctx.fillText(line, textX, textY);
-      textY += 16;
+      textY += (n.kind === 'center' ? b.ts.center : b.ts.title) + 4;
     }
 
     if (b.bodyLines.length > 0) {
       ctx.fillStyle = n.kind === 'sticky' ? '#3A3530' : dark ? '#A8A29E' : '#6E675F';
-      ctx.font = '400 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = `400 ${b.ts.body}px "Plus Jakarta Sans", system-ui, sans-serif`;
       textY += 2;
       for (const line of b.bodyLines) {
         ctx.fillText(line, n.kind === 'sticky' ? x + 14 : x + 14, textY);
-        textY += 15;
+        textY += b.ts.body + 4;
       }
     }
 

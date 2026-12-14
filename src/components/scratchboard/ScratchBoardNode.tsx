@@ -31,6 +31,13 @@ const STICKY_BG: Record<string, string> = {
   '#A94D4D': '#FAEEEE',
 };
 
+const TEXT_SCALE = {
+  sm: { center: 17, title: 11, body: 10 },
+  md: { center: 20, title: 12, body: 11 },
+  lg: { center: 24, title: 15, body: 13 },
+  xl: { center: 28, title: 18, body: 15 },
+} as const;
+
 function FourSideHandles({ isCenter = false }: { isCenter?: boolean }) {
   const cls = isCenter
     ? '!bg-[#B85D38] !w-2.5 !h-2.5 !border-2 !border-[#1C1917]'
@@ -111,6 +118,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   const activeW = resizingSize?.w ?? item.width;
   const activeH = resizingSize?.h ?? item.height;
   const isCropped = Boolean(activeW || activeH);
+  const ts = TEXT_SCALE[item.textSize ?? 'md'];
 
   const resizer = (
     <NodeResizer
@@ -262,10 +270,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
                   if (e.key === 'Enter' || e.key === 'Escape') setIsEditing(false);
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="nodrag bg-white/10 rounded-lg px-2 py-0.5 font-serif-display text-xl leading-none text-[#FAF8F5] outline-none w-full"
+                style={{ fontSize: ts.center }}
+                className="nodrag bg-white/10 rounded-lg px-2 py-0.5 font-serif-display leading-none text-[#FAF8F5] outline-none w-full"
               />
             ) : (
-              <div className="font-serif-display text-xl leading-tight text-[#FAF8F5] break-words">
+              <div
+                style={{ fontSize: ts.center }}
+                className="font-serif-display leading-tight text-[#FAF8F5] break-words"
+              >
                 {item.title || 'Central Idea'}
               </div>
             )}
@@ -314,13 +326,13 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
               }}
               onPointerDown={(e) => e.stopPropagation()}
               placeholder="Sticky title..."
-              style={{ color: '#1C1917' }}
-              className="nodrag bg-black/5 rounded px-1.5 py-0.5 text-[11px] font-semibold !text-[#1C1917] placeholder:!text-[#6B6257] outline-none w-full"
+              style={{ color: '#1C1917', fontSize: ts.title }}
+              className="nodrag bg-black/5 rounded px-1.5 py-0.5 font-semibold !text-[#1C1917] placeholder:!text-[#6B6257] outline-none w-full"
             />
           ) : (
             <div
-              style={{ color: '#1C1917' }}
-              className="text-[11px] font-semibold !text-[#1C1917] break-words flex-1"
+              style={{ color: '#1C1917', fontSize: ts.title }}
+              className="font-semibold !text-[#1C1917] break-words flex-1"
             >
               {item.title || 'Sticky Note'}
             </div>
@@ -332,14 +344,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             onChange={(val) => onUpdateNode(item.id, { content: val })}
             onDone={() => setIsEditing(false)}
             placeholder="Jot a quick thought..."
-            style={{ color: '#1C1917' }}
-            className="nodrag mt-1 w-full bg-black/5 rounded-lg p-1.5 text-xs !text-[#1C1917] placeholder:!text-[#6B6257] outline-none resize-none leading-snug overflow-hidden"
+            style={{ color: '#1C1917', fontSize: ts.body }}
+            className="nodrag mt-1 w-full bg-black/5 rounded-lg p-1.5 !text-[#1C1917] placeholder:!text-[#6B6257] outline-none resize-none leading-snug overflow-hidden"
           />
         ) : (
           item.content?.trim() && (
             <div
-              style={{ color: '#1C1917' }}
-              className="mt-1 text-xs !text-[#1C1917] leading-snug whitespace-pre-wrap break-words"
+              style={{ color: '#1C1917', fontSize: ts.body }}
+              className="mt-1 !text-[#1C1917] leading-snug whitespace-pre-wrap break-words"
             >
               {item.content}
             </div>
@@ -388,10 +400,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
                 if (e.key === 'Escape') setIsEditing(false);
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] outline-none w-full"
+              style={{ fontSize: ts.title }}
+              className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 font-semibold text-[#1C1917] outline-none w-full"
             />
           ) : (
-            <div className="text-xs font-semibold text-[#1C1917] break-words flex-1">
+            <div
+              style={{ fontSize: ts.title }}
+              className="font-semibold text-[#1C1917] break-words flex-1"
+            >
               {item.title || 'Checklist'}
             </div>
           )}
@@ -403,7 +419,8 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
               <label
                 key={c.id}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="nodrag flex items-start gap-1.5 text-[11px] cursor-pointer"
+                style={{ fontSize: ts.body }}
+                className="nodrag flex items-start gap-1.5 cursor-pointer"
               >
                 <input
                   type="checkbox"
@@ -489,10 +506,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
                 if (e.key === 'Escape') setIsEditing(false);
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] outline-none flex-1 min-w-0"
+              style={{ fontSize: ts.title }}
+              className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 font-semibold text-[#1C1917] outline-none flex-1 min-w-0"
             />
           ) : (
-            <div className="text-xs font-semibold text-[#1C1917] break-words flex-1 min-w-0">
+            <div
+              style={{ fontSize: ts.title }}
+              className="font-semibold text-[#1C1917] break-words flex-1 min-w-0"
+            >
               {item.title || 'Resource Link'}
             </div>
           )}
@@ -568,10 +589,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
               if (e.key === 'Escape') setIsEditing(false);
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] outline-none w-full"
+            style={{ fontSize: ts.title }}
+            className="nodrag bg-[#FAF8F5] rounded px-1.5 py-0.5 font-semibold text-[#1C1917] outline-none w-full"
           />
         ) : (
-          <div className="text-xs font-semibold text-[#1C1917] break-words flex-1 leading-snug">
+          <div
+            style={{ fontSize: ts.title }}
+            className="font-semibold text-[#1C1917] break-words flex-1 leading-snug"
+          >
             {item.title || 'Idea Tile'}
           </div>
         )}
@@ -582,11 +607,15 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           onChange={(val) => onUpdateNode(item.id, { content: val })}
           onDone={() => setIsEditing(false)}
           placeholder="Add note..."
-          className="nodrag mt-1.5 w-full bg-[#FAF8F5] rounded-lg p-1.5 text-[11px] text-[#57534E] outline-none resize-none leading-snug overflow-hidden"
+          style={{ fontSize: ts.body }}
+          className="nodrag mt-1.5 w-full bg-[#FAF8F5] rounded-lg p-1.5 text-[#57534E] outline-none resize-none leading-snug overflow-hidden"
         />
       ) : (
         item.content?.trim() && (
-          <div className="mt-1 text-[11px] text-[#6E675F] whitespace-pre-wrap break-words leading-snug">
+          <div
+            style={{ fontSize: ts.body }}
+            className="mt-1 text-[#6E675F] whitespace-pre-wrap break-words leading-snug"
+          >
             {item.content}
           </div>
         )
