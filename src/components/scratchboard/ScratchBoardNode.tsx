@@ -149,7 +149,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
 
   const quickBar = (
     <div
-      className={`absolute -top-7 right-1 pb-1.5 z-20 transition-all duration-150 ${
+      className={`absolute -top-9 left-1/2 -translate-x-1/2 pb-2 z-20 transition-all duration-150 ${
         isEditing
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'opacity-0 translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto'
@@ -232,14 +232,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           maxWidth: activeW ? undefined : 300,
         }}
         className={`group relative bg-[#1C1917] text-[#FAF8F5] rounded-2xl px-4 py-3 shadow-[0_14px_36px_-8px_rgba(28,25,23,0.4)] border transition-all ${
-          isCropped ? 'overflow-hidden' : ''
-        } ${selected ? 'border-[#B85D38] ring-4 ring-[#B85D38]/20' : 'border-[#3A3530]'}`}
+          selected ? 'border-[#B85D38] ring-4 ring-[#B85D38]/20' : 'border-[#3A3530]'
+        }`}
       >
         {resizer}
         <FourSideHandles isCenter />
         {quickBar}
         {liveCropBadge}
-        <div className="flex items-center gap-2.5">
+        <div className={`flex items-center gap-2.5 ${isCropped ? 'w-full h-full overflow-hidden' : ''}`}>
           <div className="w-9 h-9 rounded-xl bg-[#B85D38] flex items-center justify-center text-white shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
@@ -280,13 +280,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           borderColor: selected ? '#B85D38' : `${item.color}45`,
         }}
         className={`group relative rounded-2xl border-2 px-3 py-2.5 shadow-sm transition-all flex flex-col ${
-          isCropped ? 'overflow-hidden' : ''
-        } ${selected ? 'ring-2 ring-[#B85D38]/25 shadow-md' : ''}`}
+          selected ? 'ring-2 ring-[#B85D38]/25 shadow-md' : ''
+        }`}
       >
         {resizer}
         <FourSideHandles />
         {quickBar}
         {liveCropBadge}
+        <div className={isCropped ? 'w-full h-full overflow-hidden flex flex-col' : 'flex flex-col'}>
         <div className="flex items-center gap-1.5">
           <StickyNote className="w-3 h-3 shrink-0" style={{ color: item.color }} />
           {isEditing ? (
@@ -330,6 +331,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             </div>
           )
         )}
+        </div>
       </div>
     );
   }
@@ -347,14 +349,15 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           borderTopWidth: '3.5px',
           borderTopColor: item.color,
         }}
-        className={`group relative bg-white rounded-2xl border px-3 py-2.5 shadow-sm space-y-1.5 flex flex-col ${
-          isCropped ? 'overflow-hidden' : ''
-        } ${selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'}`}
+        className={`group relative bg-white rounded-2xl border px-3 py-2.5 shadow-sm flex flex-col ${
+          selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'
+        }`}
       >
         {resizer}
         <FourSideHandles />
         {quickBar}
         {liveCropBadge}
+        <div className={`space-y-1.5 flex flex-col ${isCropped ? 'w-full h-full overflow-hidden' : ''}`}>
         <div className="flex items-center gap-1.5">
           <CheckSquare className="w-3.5 h-3.5 shrink-0" style={{ color: item.color }} />
           {isEditing ? (
@@ -425,6 +428,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             </button>
           </form>
         )}
+        </div>
       </div>
     );
   }
@@ -441,14 +445,15 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           borderLeftWidth: '3.5px',
           borderLeftColor: item.color,
         }}
-        className={`group relative bg-white rounded-xl border px-3 py-2 shadow-sm space-y-1 ${
-          isCropped ? 'overflow-hidden' : ''
-        } ${selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'}`}
+        className={`group relative bg-white rounded-xl border px-3 py-2 shadow-sm ${
+          selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'
+        }`}
       >
         {resizer}
         <FourSideHandles />
         {quickBar}
         {liveCropBadge}
+        <div className={`space-y-1 ${isCropped ? 'w-full h-full overflow-hidden' : ''}`}>
         <div className="flex items-center gap-1.5">
           <LinkIcon className="w-3.5 h-3.5 shrink-0" style={{ color: item.color }} />
           {isEditing ? (
@@ -498,6 +503,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
             </div>
           )
         )}
+        </div>
       </div>
     );
   }
@@ -514,13 +520,14 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
         borderLeftColor: item.color,
       }}
       className={`group relative bg-white rounded-xl border px-3 py-2 shadow-sm ${
-        isCropped ? 'overflow-hidden' : ''
-      } ${selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'}`}
+        selected ? 'ring-2 ring-[#B85D38]/60 border-[#B85D38]' : 'border-[#E6E0D6]'
+      }`}
     >
       {resizer}
       <FourSideHandles />
       {quickBar}
       {liveCropBadge}
+      <div className={isCropped ? 'w-full h-full overflow-hidden' : ''}>
       <div className="flex items-start gap-2">
         <span className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ backgroundColor: item.color }} />
         {isEditing ? (
@@ -555,6 +562,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
           </div>
         )
       )}
+      </div>
     </div>
   );
 }

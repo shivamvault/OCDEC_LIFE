@@ -232,6 +232,14 @@
   background: rgba(255, 255, 255, 0.92) !important;
 }
 
+/* Keep 4 corner crop handles + edge lines; hide midpoint handles so 4-side connection dots never overlap */
+.react-flow__resize-control.handle.top:not(.left):not(.right),
+.react-flow__resize-control.handle.bottom:not(.left):not(.right),
+.react-flow__resize-control.handle.left:not(.top):not(.bottom),
+.react-flow__resize-control.handle.right:not(.top):not(.bottom) {
+  display: none !important;
+}
+
 /* Warm Forest-Twilight Dark Mode Theme */
 html.dark {
   color-scheme: dark;
