@@ -225,6 +225,10 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   if (item.kind === 'center') {
     return (
       <div
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          setIsEditing(true);
+        }}
         style={{
           width: activeW ?? 'auto',
           height: activeH ?? 'auto',
@@ -271,6 +275,10 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   if (item.kind === 'sticky') {
     return (
       <div
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          setIsEditing(true);
+        }}
         style={{
           width: activeW ?? 'auto',
           height: activeH ?? 'auto',
@@ -341,6 +349,10 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     const list = item.checklistItems ?? [];
     return (
       <div
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          setIsEditing(true);
+        }}
         style={{
           width: activeW ?? 'auto',
           height: activeH ?? 'auto',
@@ -437,6 +449,10 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   if (item.kind === 'link') {
     return (
       <div
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          setIsEditing(true);
+        }}
         style={{
           width: activeW ?? 'auto',
           height: activeH ?? 'auto',
@@ -511,6 +527,10 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   // DEFAULT IDEA / DOT TILE (Compact snug fit around content; crops cleanly when resized)
   return (
     <div
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        setIsEditing(true);
+      }}
       style={{
         width: activeW ?? 'auto',
         height: activeH ?? 'auto',
