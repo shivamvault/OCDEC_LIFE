@@ -246,9 +246,24 @@ export function computeTidyScratchBoardLayout(
 
   const placed: Array<{ node: ScratchBoardNode; x: number; y: number; w: number; h: number }> = [];
   const centerBox = getScratchNodeBox(center);
-  placed.push({ node: center, x: -centerBox.w / 2, y: -centerBox.h / 2, ...centerBox });
+  const centerCx = center.position.x + centerBox.w / 2;
+  const centerCy = center.position.y + centerBox.h / 2;
+  placed.push({
+    node: center,
+    x: centerCx - centerBox.w / 2,
+    y: centerCy - centerBox.h / 2,
+    ...centerBox,
+  });
 
-  const topLevel = childrenByParent.get(center.id) ?? [];
+  // Preserve the user's current angular order around parent nodes
+  const angleOf = (n: ScratchBoardNode, refCx: number, refCy: number) => {
+    const b = getScratchNodeBox(n);
+    return Math.atan2(n.position.y + b.h / 2 - refCy, n.position.x + b.w / 2 - refCx);
+  };
+
+  const topLevel = [...(childrenByParent.get(center.id) ?? [])].sort(
+    (a, b) => angleOf(a, centerCx, centerCy) - angleOf(b, centerCx, centerCy)
+  );
   const totalWeight = topLevel.reduce((acc, k) => acc + getWeight(k.id), 0) || 1;
   const ringRx = Math.max(330, topLevel.length * 46);
   const ringRy = Math.max(255, topLevel.length * 36);
@@ -257,11 +272,15 @@ export function computeTidyScratchBoardLayout(
     parentId: string,
     parentCx: number,
     parentCy: number,
+    origParentCx: number,
+    origParentCy: number,
     aStart: number,
     aEnd: number,
     depth: number
   ) => {
-    const kids = childrenByParent.get(parentId) ?? [];
+    const kids = [...(childrenByParent.get(parentId) ?? [])].sort(
+      (a, b) => angleOf(a, origParentCx, origParentCy) - angleOf(b, origParentCx, origParentCy)
+    );
     if (kids.length === 0) return;
     const span = aEnd - aStart;
     const sumW = kids.reduce((acc, k) => acc + getWeight(k.id), 0) || 1;
@@ -277,22 +296,39 @@ export function computeTidyScratchBoardLayout(
       const cy = parentCy + Math.sin(angle) * dist;
       const box = getScratchNodeBox(child);
       placed.push({ node: child, x: cx - box.w / 2, y: cy - box.h / 2, ...box });
-      placeChildren(child.id, cx, cy, angle - Math.min(Math.PI * 0.42, childSpan * 0.8), angle + Math.min(Math.PI * 0.42, childSpan * 0.8), depth + 1);
+      const origChildCx = child.position.x + box.w / 2;
+      const origChildCy = child.position.y + box.h / 2;
+      placeChildren(
+        child.id,
+        cx,
+        cy,
+        origChildCx,
+        origChildCy,
+        angle - Math.min(Math.PI * 0.42, childSpan * 0.8),
+        angle + Math.min(Math.PI * 0.42, childSpan * 0.8),
+        depth + 1
+      );
       cursor += childSpan;
     }
   };
 
-  let angleCursor = -Math.PI / 2;
+  // Start angular sweep at the first branch's actual user-adjusted angle
+  let angleCursor =
+    topLevel.length > 0
+      ? angleOf(topLevel[0], centerCx, centerCy) - ((Math.PI * 2 * getWeight(topLevel[0].id)) / totalWeight) / 2
+      : -Math.PI / 2;
   for (const child of topLevel) {
     const w = getWeight(child.id);
     const sector = (Math.PI * 2 * w) / totalWeight;
     const angle = angleCursor + sector / 2;
-    const cx = Math.cos(angle) * ringRx;
-    const cy = Math.sin(angle) * ringRy;
+    const cx = centerCx + Math.cos(angle) * ringRx;
+    const cy = centerCy + Math.sin(angle) * ringRy;
     const box = getScratchNodeBox(child);
     placed.push({ node: child, x: cx - box.w / 2, y: cy - box.h / 2, ...box });
+    const origChildCx = child.position.x + box.w / 2;
+    const origChildCy = child.position.y + box.h / 2;
     const childHalf = Math.min(Math.PI * 0.4, Math.max(0.35, sector * 0.85));
-    placeChildren(child.id, cx, cy, angle - childHalf, angle + childHalf, 2);
+    placeChildren(child.id, cx, cy, origChildCx, origChildCy, angle - childHalf, angle + childHalf, 2);
     angleCursor += sector;
   }
 
