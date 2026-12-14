@@ -18,6 +18,7 @@ import {
   CheckSquare,
   Download,
   FolderOpen,
+  LayoutGrid,
   Link as LinkIcon,
   Plus,
   Redo2,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createSyncMeta, db } from '../../db/database';
+import { computeTidyScratchBoardLayout } from '../../services/lifeMapLayout';
 import { useAppStore } from '../../store/useAppStore';
 import type {
   EdgeSide,
@@ -360,6 +362,15 @@ function ScratchBoardCanvas() {
     showToast(`Loaded "${snap.title}"`);
   };
 
+  const handleTidyBoard = () => {
+    const tidied = computeTidyScratchBoardLayout(nodes, edges);
+    commit(tidied, edges);
+    showToast('Temp Board layout tidied');
+    requestAnimationFrame(() => {
+      setTimeout(() => fitView({ padding: 0.22, maxZoom: 1, duration: 350 }), 60);
+    });
+  };
+
   const handleResetBoard = async () => {
     if (nodes.length > 1 || edges.length > 0) {
       await db.scratchBoards.add({
@@ -497,6 +508,14 @@ function ScratchBoardCanvas() {
             <Upload className="w-3.5 h-3.5" />
             <input type="file" accept=".json" className="hidden" onChange={handleImportBackup} />
           </label>
+          <button
+            onClick={handleTidyBoard}
+            title="Auto-arrange tiles without overlaps"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#57534E] hover:bg-[#F5F2EC]"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Tidy Map
+          </button>
           <button
             onClick={() => fitView({ padding: 0.25, maxZoom: 1, duration: 350 })}
             className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#57534E] hover:bg-[#F5F2EC]"

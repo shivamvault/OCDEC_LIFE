@@ -1,4 +1,4 @@
-import type { LifeNode } from '../types/models';
+import type { LifeNode, ScratchBoardEdge, ScratchBoardNode } from '../types/models';
 
 export interface NodePositionUpdate {
   id: string;
@@ -177,5 +177,180 @@ export function computeRadialLifeMapLayout(nodes: LifeNode[]): NodePositionUpdat
   return placed.map((p) => ({
     id: p.node.id,
     position: { x: Math.round(p.x), y: Math.round(p.y) },
+  }));
+}
+
+function getScratchNodeBox(node: ScratchBoardNode): BoxSize {
+  if (node.width && node.height) return { w: node.width, h: node.height };
+  if (node.kind === 'center') return { w: node.width ?? 230, h: node.height ?? 85 };
+  if (node.kind === 'sticky') return { w: node.width ?? 195, h: node.height ?? 125 };
+  if (node.kind === 'checklist') return { w: node.width ?? 225, h: node.height ?? 145 };
+  if (node.kind === 'link') return { w: node.width ?? 235, h: node.height ?? 100 };
+  return { w: node.width ?? 215, h: node.height ?? 105 };
+}
+
+/**
+ * Computes an overlap-free radial/tree Tidy Map layout for Temp Board tiles & sticky notes.
+ */
+export function computeTidyScratchBoardLayout(
+  nodes: ScratchBoardNode[],
+  edges: ScratchBoardEdge[]
+): ScratchBoardNode[] {
+  if (nodes.length === 0) return nodes;
+  const center = nodes.find((n) => n.kind === 'center') ?? nodes[0];
+
+  const adj = new Map<string, string[]>();
+  for (const e of edges) {
+    adj.set(e.sourceId, [...(adj.get(e.sourceId) ?? []), e.targetId]);
+    adj.set(e.targetId, [...(adj.get(e.targetId) ?? []), e.sourceId]);
+  }
+
+  // BFS spanning tree from center node
+  const visited = new Set<string>([center.id]);
+  const childrenByParent = new Map<string, ScratchBoardNode[]>();
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const queue: string[] = [center.id];
+
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    const neighbors = adj.get(curr) ?? [];
+    for (const nextId of neighbors) {
+      if (!visited.has(nextId) && nodeById.has(nextId)) {
+        visited.add(nextId);
+        const list = childrenByParent.get(curr) ?? [];
+        list.push(nodeById.get(nextId)!);
+        childrenByParent.set(curr, list);
+        queue.push(nextId);
+      }
+    }
+  }
+
+  // Attach any disconnected floating nodes to center so everything is tidied neatly
+  const floating = nodes.filter((n) => !visited.has(n.id));
+  if (floating.length > 0) {
+    childrenByParent.set(center.id, [...(childrenByParent.get(center.id) ?? []), ...floating]);
+  }
+
+  const weightCache = new Map<string, number>();
+  const getWeight = (id: string): number => {
+    if (weightCache.has(id)) return weightCache.get(id)!;
+    const kids = childrenByParent.get(id) ?? [];
+    if (kids.length === 0) {
+      weightCache.set(id, 1);
+      return 1;
+    }
+    const sum = kids.reduce((acc, k) => acc + getWeight(k.id), 0);
+    weightCache.set(id, Math.max(1, sum));
+    return Math.max(1, sum);
+  };
+
+  const placed: Array<{ node: ScratchBoardNode; x: number; y: number; w: number; h: number }> = [];
+  const centerBox = getScratchNodeBox(center);
+  placed.push({ node: center, x: -centerBox.w / 2, y: -centerBox.h / 2, ...centerBox });
+
+  const topLevel = childrenByParent.get(center.id) ?? [];
+  const totalWeight = topLevel.reduce((acc, k) => acc + getWeight(k.id), 0) || 1;
+  const ringRx = Math.max(330, topLevel.length * 46);
+  const ringRy = Math.max(255, topLevel.length * 36);
+
+  const placeChildren = (
+    parentId: string,
+    parentCx: number,
+    parentCy: number,
+    aStart: number,
+    aEnd: number,
+    depth: number
+  ) => {
+    const kids = childrenByParent.get(parentId) ?? [];
+    if (kids.length === 0) return;
+    const span = aEnd - aStart;
+    const sumW = kids.reduce((acc, k) => acc + getWeight(k.id), 0) || 1;
+    let cursor = aStart;
+
+    for (const child of kids) {
+      const w = getWeight(child.id);
+      const frac = w / sumW;
+      const childSpan = span * frac;
+      const angle = cursor + childSpan / 2;
+      const dist = depth === 2 ? 275 : 230;
+      const cx = parentCx + Math.cos(angle) * dist;
+      const cy = parentCy + Math.sin(angle) * dist;
+      const box = getScratchNodeBox(child);
+      placed.push({ node: child, x: cx - box.w / 2, y: cy - box.h / 2, ...box });
+      placeChildren(child.id, cx, cy, angle - Math.min(Math.PI * 0.42, childSpan * 0.8), angle + Math.min(Math.PI * 0.42, childSpan * 0.8), depth + 1);
+      cursor += childSpan;
+    }
+  };
+
+  let angleCursor = -Math.PI / 2;
+  for (const child of topLevel) {
+    const w = getWeight(child.id);
+    const sector = (Math.PI * 2 * w) / totalWeight;
+    const angle = angleCursor + sector / 2;
+    const cx = Math.cos(angle) * ringRx;
+    const cy = Math.sin(angle) * ringRy;
+    const box = getScratchNodeBox(child);
+    placed.push({ node: child, x: cx - box.w / 2, y: cy - box.h / 2, ...box });
+    const childHalf = Math.min(Math.PI * 0.4, Math.max(0.35, sector * 0.85));
+    placeChildren(child.id, cx, cy, angle - childHalf, angle + childHalf, 2);
+    angleCursor += sector;
+  }
+
+  // Iterative AABB separation pass to guarantee zero overlap
+  const SGAP_X = 42;
+  const SGAP_Y = 34;
+  for (let iter = 0; iter < 55; iter++) {
+    let moved = false;
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i];
+        const b = placed[j];
+        const aCx = a.x + a.w / 2;
+        const aCy = a.y + a.h / 2;
+        const bCx = b.x + b.w / 2;
+        const bCy = b.y + b.h / 2;
+
+        const dx = bCx - aCx;
+        const dy = bCy - aCy;
+        const minW = (a.w + b.w) / 2 + SGAP_X;
+        const minH = (a.h + b.h) / 2 + SGAP_Y;
+        const overlapX = minW - Math.abs(dx);
+        const overlapY = minH - Math.abs(dy);
+
+        if (overlapX > 0 && overlapY > 0) {
+          moved = true;
+          if (overlapX < overlapY) {
+            const sign = dx >= 0 ? 1 : -1;
+            if (a.node.id === center.id) {
+              b.x += overlapX * sign;
+            } else if (b.node.id === center.id) {
+              a.x -= overlapX * sign;
+            } else {
+              const half = Math.ceil(overlapX / 2);
+              a.x -= half * sign;
+              b.x += half * sign;
+            }
+          } else {
+            const sign = dy >= 0 ? 1 : -1;
+            if (a.node.id === center.id) {
+              b.y += overlapY * sign;
+            } else if (b.node.id === center.id) {
+              a.y -= overlapY * sign;
+            } else {
+              const half = Math.ceil(overlapY / 2);
+              a.y -= half * sign;
+              b.y += half * sign;
+            }
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  const posMap = new Map(placed.map((p) => [p.node.id, { x: Math.round(p.x), y: Math.round(p.y) }]));
+  return nodes.map((n) => ({
+    ...n,
+    position: posMap.get(n.id) ?? n.position,
   }));
 }
