@@ -24,6 +24,7 @@ import {
   Redo2,
   RotateCcw,
   Save,
+  Share2,
   StickyNote,
   Trash2,
   Undo2,
@@ -33,6 +34,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createSyncMeta, db } from '../../db/database';
 import { computeTidyScratchBoardLayout, getScratchSubtreeIds } from '../../services/lifeMapLayout';
+import { renderScratchBoardToPng } from '../../services/boardImageExport';
+import { ShareBoardImageModal } from '../common/ShareBoardImageModal';
 import { useAppStore } from '../../store/useAppStore';
 import type {
   EdgeSide,
@@ -85,6 +88,7 @@ function ScratchBoardCanvas() {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveTitle, setSaveTitle] = useState('');
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [shareBlob, setShareBlob] = useState<Blob | null>(null);
 
   const savedBoards =
     useLiveQuery(
@@ -442,6 +446,16 @@ function ScratchBoardCanvas() {
     });
   };
 
+  const handleShareImage = async () => {
+    try {
+      const isDark = document.documentElement.classList.contains('dark');
+      const blob = await renderScratchBoardToPng(nodes, edges, isDark);
+      setShareBlob(blob);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not render board image');
+    }
+  };
+
   const handleResetBoard = async () => {
     if (nodes.length > 1 || edges.length > 0) {
       await db.scratchBoards.add({
@@ -586,6 +600,14 @@ function ScratchBoardCanvas() {
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             Tidy Map
+          </button>
+          <button
+            onClick={handleShareImage}
+            title="Share board as PNG image"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#57534E] hover:bg-[#F5F2EC]"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            Share
           </button>
           <button
             onClick={() => fitView({ padding: 0.25, maxZoom: 1, duration: 350 })}
@@ -926,6 +948,12 @@ function ScratchBoardCanvas() {
           </form>
         </div>
       )}
+      <ShareBoardImageModal
+        blob={shareBlob}
+        filename={`ocdec-temp-board-${new Date().toISOString().slice(0, 10)}.png`}
+        title="Temp Board"
+        onClose={() => setShareBlob(null)}
+      />
     </div>
   );
 }

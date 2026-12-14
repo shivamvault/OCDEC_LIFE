@@ -26,6 +26,7 @@ import {
   Palette,
   Plus,
   Search,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -43,6 +44,8 @@ import {
 } from '../../db/actions';
 import { db } from '../../db/database';
 import { computeRadialLifeMapLayout } from '../../services/lifeMapLayout';
+import { renderLifeMapToPng } from '../../services/boardImageExport';
+import { ShareBoardImageModal } from '../common/ShareBoardImageModal';
 import { useAppStore } from '../../store/useAppStore';
 import type { EdgeSide, LifeEdge, LifeNode, LifeNodeShape, TaskPriority } from '../../types/models';
 import { AVAILABLE_ICON_NAMES, IconRenderer } from '../common/IconRenderer';
@@ -74,6 +77,7 @@ function LifeMapCanvas() {
   const [focusedBranchId, setFocusedBranchId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [branchPanelOpen, setBranchPanelOpen] = useState(false);
+  const [shareBlob, setShareBlob] = useState<Blob | null>(null);
   const paneTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
 
   const [editingNode, setEditingNode] = useState<LifeNode | null>(null);
@@ -542,6 +546,23 @@ function LifeMapCanvas() {
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             Tidy Map
+          </button>
+          <button
+            onClick={async () => {
+              if (!allNodes || !allEdges) return;
+              try {
+                const isDark = document.documentElement.classList.contains('dark');
+                const blob = await renderLifeMapToPng(allNodes, allEdges, isDark);
+                setShareBlob(blob);
+              } catch (err) {
+                showToast(err instanceof Error ? err.message : 'Could not render Life Map image');
+              }
+            }}
+            title="Share Life Map as PNG image"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#57534E] hover:bg-[#F5F2EC] hover:text-[#1C1917] transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            Share
           </button>
           <button
             onClick={() => fitView({ padding: 0.16, duration: 350 })}
@@ -1203,6 +1224,12 @@ function LifeMapCanvas() {
           </div>
         </div>
       )}
+      <ShareBoardImageModal
+        blob={shareBlob}
+        filename={`ocdec-life-map-${new Date().toISOString().slice(0, 10)}.png`}
+        title="Life Map"
+        onClose={() => setShareBlob(null)}
+      />
     </div>
   );
 }
