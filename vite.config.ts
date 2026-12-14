@@ -8,7 +8,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          react: ['react', 'react-dom'],
           xyflow: ['@xyflow/react'],
           supabase: ['@supabase/supabase-js'],
           dexie: ['dexie', 'dexie-react-hooks'],
