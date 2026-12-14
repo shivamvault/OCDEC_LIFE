@@ -292,7 +292,13 @@ function ScratchBoardCanvas() {
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<Node>([]);
   const initialFitDoneRef = useRef(false);
   useEffect(() => {
-    setRfNodes(flowNodesInput);
+    setRfNodes((prev) => {
+      const prevMap = new Map(prev.map((p) => [p.id, p]));
+      return flowNodesInput.map((n) => {
+        const old = prevMap.get(n.id);
+        return old ? { ...n, selected: old.selected, dragging: old.dragging } : n;
+      });
+    });
   }, [flowNodesInput, setRfNodes]);
 
   // Always fit Temp Board to window after loading saved nodes from IndexedDB

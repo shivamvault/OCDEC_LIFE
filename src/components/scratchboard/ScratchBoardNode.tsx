@@ -96,11 +96,15 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   const [newCheck, setNewCheck] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [resizingSize, setResizingSize] = useState<{ w: number; h: number } | null>(null);
+  const nodeRef = useRef<HTMLDivElement>(null);
 
-  // Exit edit mode when node is deselected
+  // Exit edit mode when node is deselected AND focus is not inside this node
   useEffect(() => {
     if (!selected && isEditing) {
-      setIsEditing(false);
+      const active = document.activeElement;
+      if (!nodeRef.current || !active || !nodeRef.current.contains(active)) {
+        setIsEditing(false);
+      }
     }
   }, [selected, isEditing]);
 
@@ -225,6 +229,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   if (item.kind === 'center') {
     return (
       <div
+        ref={nodeRef}
         onDoubleClick={(e) => {
           e.stopPropagation();
           setIsEditing(true);
@@ -275,6 +280,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   if (item.kind === 'sticky') {
     return (
       <div
+        ref={nodeRef}
         onDoubleClick={(e) => {
           e.stopPropagation();
           setIsEditing(true);
@@ -349,6 +355,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
     const list = item.checklistItems ?? [];
     return (
       <div
+        ref={nodeRef}
         onDoubleClick={(e) => {
           e.stopPropagation();
           setIsEditing(true);
@@ -449,6 +456,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   if (item.kind === 'link') {
     return (
       <div
+        ref={nodeRef}
         onDoubleClick={(e) => {
           e.stopPropagation();
           setIsEditing(true);
@@ -527,6 +535,7 @@ export function ScratchBoardNodeComponent({ data, selected }: NodeProps) {
   // DEFAULT IDEA / DOT TILE (Compact snug fit around content; crops cleanly when resized)
   return (
     <div
+      ref={nodeRef}
       onDoubleClick={(e) => {
         e.stopPropagation();
         setIsEditing(true);
