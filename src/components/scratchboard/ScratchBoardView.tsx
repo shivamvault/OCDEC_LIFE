@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createSyncMeta, db } from '../../db/database';
-import { computeTidyScratchBoardLayout } from '../../services/lifeMapLayout';
+import { computeTidyScratchBoardLayout, getScratchSubtreeIds } from '../../services/lifeMapLayout';
 import { useAppStore } from '../../store/useAppStore';
 import type {
   EdgeSide,
@@ -313,9 +313,70 @@ function ScratchBoardCanvas() {
     });
   }, [edges, nodes]);
 
+  const dragSubtreeRef = useRef<{
+    rootId: string;
+    startPos: Map<string, { x: number; y: number }>;
+  } | null>(null);
+
+  const onNodeDragStart = useCallback(
+    (_: unknown, node: Node) => {
+      const subtreeIds = getScratchSubtreeIds(node.id, nodes, edges);
+      const startPos = new Map<string, { x: number; y: number }>();
+      for (const n of nodes) {
+        if (subtreeIds.has(n.id)) {
+          startPos.set(n.id, { ...n.position });
+        }
+      }
+      dragSubtreeRef.current = { rootId: node.id, startPos };
+    },
+    [nodes, edges]
+  );
+
+  const onNodeDrag = useCallback(
+    (_: unknown, node: Node) => {
+      const drag = dragSubtreeRef.current;
+      if (!drag || drag.rootId !== node.id || drag.startPos.size <= 1) return;
+      const rootStart = drag.startPos.get(node.id);
+      if (!rootStart) return;
+      const dx = node.position.x - rootStart.x;
+      const dy = node.position.y - rootStart.y;
+      setRfNodes((curr) =>
+        curr.map((rf) => {
+          if (rf.id === node.id) return rf;
+          const orig = drag.startPos.get(rf.id);
+          if (!orig) return rf;
+          return {
+            ...rf,
+            position: { x: orig.x + dx, y: orig.y + dy },
+          };
+        })
+      );
+    },
+    [setRfNodes]
+  );
+
   const onNodeDragStop = useCallback(
     (_: unknown, node: Node) => {
+      const drag = dragSubtreeRef.current;
+      dragSubtreeRef.current = null;
       const nextPos = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
+      if (drag && drag.rootId === node.id && drag.startPos.size > 1) {
+        const rootStart = drag.startPos.get(node.id);
+        if (rootStart) {
+          const dx = Math.round(node.position.x - rootStart.x);
+          const dy = Math.round(node.position.y - rootStart.y);
+          commit(
+            nodes.map((n) => {
+              if (n.id === node.id) return { ...n, position: nextPos };
+              const orig = drag.startPos.get(n.id);
+              if (!orig) return n;
+              return { ...n, position: { x: Math.round(orig.x + dx), y: Math.round(orig.y + dy) } };
+            }),
+            edges
+          );
+          return;
+        }
+      }
       commit(
         nodes.map((n) => (n.id === node.id ? { ...n, position: nextPos } : n)),
         edges
@@ -539,6 +600,8 @@ function ScratchBoardCanvas() {
         nodeTypes={NODE_TYPES}
         connectionMode={ConnectionMode.Loose}
         onNodesChange={onNodesChange}
+        onNodeDragStart={onNodeDragStart}
+        onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
         onConnect={onConnect}
         onPaneClick={() => setLibraryOpen(false)}

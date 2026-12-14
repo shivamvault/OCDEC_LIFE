@@ -190,7 +190,58 @@ function getScratchNodeBox(node: ScratchBoardNode): BoxSize {
 }
 
 /**
- * Computes an overlap-free radial/tree Tidy Map layout for Temp Board tiles & sticky notes.
+ * Returns the IDs of `nodeId` and all its outward sub-branches (relative to the center hub).
+ */
+export function getScratchSubtreeIds(
+  nodeId: string,
+  nodes: ScratchBoardNode[],
+  edges: ScratchBoardEdge[]
+): Set<string> {
+  const center = nodes.find((n) => n.kind === 'center') ?? nodes[0];
+  const adj = new Map<string, string[]>();
+  for (const e of edges) {
+    adj.set(e.sourceId, [...(adj.get(e.sourceId) ?? []), e.targetId]);
+    adj.set(e.targetId, [...(adj.get(e.targetId) ?? []), e.sourceId]);
+  }
+
+  // Compute BFS depth from center so we always know parent -> child direction
+  const depth = new Map<string, number>();
+  if (center) {
+    const q: string[] = [center.id];
+    depth.set(center.id, 0);
+    while (q.length > 0) {
+      const curr = q.shift()!;
+      const d = depth.get(curr)!;
+      for (const nextId of adj.get(curr) ?? []) {
+        if (!depth.has(nextId)) {
+          depth.set(nextId, d + 1);
+          q.push(nextId);
+        }
+      }
+    }
+  }
+
+  const subtree = new Set<string>([nodeId]);
+  const walk: string[] = [nodeId];
+  const rootInCenterTree = depth.has(nodeId);
+
+  while (walk.length > 0) {
+    const curr = walk.shift()!;
+    const currD = depth.get(curr) ?? 0;
+    for (const nextId of adj.get(curr) ?? []) {
+      if (subtree.has(nextId)) continue;
+      if (!rootInCenterTree || (depth.get(nextId) ?? -1) > currD) {
+        subtree.add(nextId);
+        walk.push(nextId);
+      }
+    }
+  }
+  return subtree;
+}
+
+/**
+ * Computes an overlap-free radial/tree Tidy Map layout for Temp Board tiles & sticky notes,
+ * preserving each user-positioned branch's direction and distance as the anchor for its sub-branches.
  */
 export function computeTidyScratchBoardLayout(
   nodes: ScratchBoardNode[],
@@ -265,8 +316,6 @@ export function computeTidyScratchBoardLayout(
     (a, b) => angleOf(a, centerCx, centerCy) - angleOf(b, centerCx, centerCy)
   );
   const totalWeight = topLevel.reduce((acc, k) => acc + getWeight(k.id), 0) || 1;
-  const ringRx = Math.max(330, topLevel.length * 46);
-  const ringRy = Math.max(255, topLevel.length * 36);
 
   const placeChildren = (
     parentId: string,
@@ -312,24 +361,30 @@ export function computeTidyScratchBoardLayout(
     }
   };
 
-  // Start angular sweep at the first branch's actual user-adjusted angle
-  let angleCursor =
-    topLevel.length > 0
-      ? angleOf(topLevel[0], centerCx, centerCy) - ((Math.PI * 2 * getWeight(topLevel[0].id)) / totalWeight) / 2
-      : -Math.PI / 2;
+  // Preserve each user-positioned branch's own angle & distance (with a clean minimum spacing)
+  const minRingRx = Math.max(250, topLevel.length * 38);
+  const minRingRy = Math.max(195, topLevel.length * 30);
+
   for (const child of topLevel) {
+    const box = getScratchNodeBox(child);
+    const origCx = child.position.x + box.w / 2;
+    const origCy = child.position.y + box.h / 2;
+    const rawDx = origCx - centerCx;
+    const rawDy = origCy - centerCy;
+    const rawDist = Math.hypot(rawDx, rawDy);
+    const angle = angleOf(child, centerCx, centerCy);
+
+    // Keep user's placed distance if they moved the branch outward; otherwise ensure minimum ring clearance
+    const minDirDist = Math.hypot(Math.cos(angle) * minRingRx, Math.sin(angle) * minRingRy);
+    const dist = Math.max(minDirDist, rawDist);
+    const cx = centerCx + Math.cos(angle) * dist;
+    const cy = centerCy + Math.sin(angle) * dist;
+
+    placed.push({ node: child, x: cx - box.w / 2, y: cy - box.h / 2, ...box });
     const w = getWeight(child.id);
     const sector = (Math.PI * 2 * w) / totalWeight;
-    const angle = angleCursor + sector / 2;
-    const cx = centerCx + Math.cos(angle) * ringRx;
-    const cy = centerCy + Math.sin(angle) * ringRy;
-    const box = getScratchNodeBox(child);
-    placed.push({ node: child, x: cx - box.w / 2, y: cy - box.h / 2, ...box });
-    const origChildCx = child.position.x + box.w / 2;
-    const origChildCy = child.position.y + box.h / 2;
-    const childHalf = Math.min(Math.PI * 0.4, Math.max(0.35, sector * 0.85));
-    placeChildren(child.id, cx, cy, origChildCx, origChildCy, angle - childHalf, angle + childHalf, 2);
-    angleCursor += sector;
+    const childHalf = Math.min(Math.PI * 0.45, Math.max(0.45, sector * 0.95));
+    placeChildren(child.id, cx, cy, origCx, origCy, angle - childHalf, angle + childHalf, 2);
   }
 
   // Iterative AABB separation pass to guarantee zero overlap
