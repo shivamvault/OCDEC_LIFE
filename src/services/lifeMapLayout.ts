@@ -190,6 +190,36 @@ function getScratchNodeBox(node: ScratchBoardNode): BoxSize {
 }
 
 /**
+ * Returns each node's BFS depth from the center hub (0 = center, 1 = main parts, 2 = subparts, ...).
+ */
+export function getScratchNodeDepths(
+  nodes: ScratchBoardNode[],
+  edges: ScratchBoardEdge[]
+): Map<string, number> {
+  const center = nodes.find((n) => n.kind === 'center') ?? nodes[0];
+  const adj = new Map<string, string[]>();
+  for (const e of edges) {
+    adj.set(e.sourceId, [...(adj.get(e.sourceId) ?? []), e.targetId]);
+    adj.set(e.targetId, [...(adj.get(e.targetId) ?? []), e.sourceId]);
+  }
+  const depth = new Map<string, number>();
+  if (!center) return depth;
+  const q: string[] = [center.id];
+  depth.set(center.id, 0);
+  while (q.length > 0) {
+    const curr = q.shift()!;
+    const d = depth.get(curr)!;
+    for (const nextId of adj.get(curr) ?? []) {
+      if (!depth.has(nextId)) {
+        depth.set(nextId, d + 1);
+        q.push(nextId);
+      }
+    }
+  }
+  return depth;
+}
+
+/**
  * Returns the IDs of `nodeId` and all its outward sub-branches (relative to the center hub).
  */
 export function getScratchSubtreeIds(

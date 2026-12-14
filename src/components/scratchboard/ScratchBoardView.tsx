@@ -27,13 +27,18 @@ import {
   Share2,
   StickyNote,
   Trash2,
+  Type,
   Undo2,
   Upload,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createSyncMeta, db } from '../../db/database';
-import { computeTidyScratchBoardLayout, getScratchSubtreeIds } from '../../services/lifeMapLayout';
+import {
+  computeTidyScratchBoardLayout,
+  getScratchNodeDepths,
+  getScratchSubtreeIds,
+} from '../../services/lifeMapLayout';
 import { renderScratchBoardToPng } from '../../services/boardImageExport';
 import { ShareBoardImageModal } from '../common/ShareBoardImageModal';
 import { useAppStore } from '../../store/useAppStore';
@@ -89,6 +94,8 @@ function ScratchBoardCanvas() {
   const [saveTitle, setSaveTitle] = useState('');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [shareBlob, setShareBlob] = useState<Blob | null>(null);
+  const [textMenuOpen, setTextMenuOpen] = useState(false);
+  const [applyTextToSubparts, setApplyTextToSubparts] = useState(false);
 
   const savedBoards =
     useLiveQuery(
@@ -452,6 +459,36 @@ function ScratchBoardCanvas() {
     });
   };
 
+  const handleApplyHierarchyTextSize = () => {
+    const depths = getScratchNodeDepths(nodes, edges);
+    const updated = nodes.map((n) => {
+      const d = depths.get(n.id) ?? 2;
+      const textSize: ScratchBoardNode['textSize'] =
+        d === 0 ? 'xl' : d === 1 ? 'lg' : d === 2 ? 'md' : 'sm';
+      return { ...n, textSize };
+    });
+    commit(updated, edges);
+    setTextMenuOpen(false);
+    showToast('Scaled text by hierarchy (Center XL → Parts L → Subparts M/S)');
+  };
+
+  const handleStepAllTextSize = (delta: 1 | -1) => {
+    const order: Array<NonNullable<ScratchBoardNode['textSize']>> = ['sm', 'md', 'lg', 'xl'];
+    const updated = nodes.map((n) => {
+      const curr = n.textSize ?? 'md';
+      const idx = Math.max(0, Math.min(order.length - 1, order.indexOf(curr) + delta));
+      return { ...n, textSize: order[idx] };
+    });
+    commit(updated, edges);
+    showToast(delta > 0 ? 'Increased text size for all tiles' : 'Decreased text size for all tiles');
+  };
+
+  const handleSetAllTextSize = (size: NonNullable<ScratchBoardNode['textSize']>) => {
+    commit(nodes.map((n) => ({ ...n, textSize: size })), edges);
+    setTextMenuOpen(false);
+    showToast(`Set all tiles text size to ${size.toUpperCase()}`);
+  };
+
   const handleShareImage = async () => {
     try {
       const isDark = document.documentElement.classList.contains('dark');
@@ -607,6 +644,71 @@ function ScratchBoardCanvas() {
             <LayoutGrid className="w-3.5 h-3.5" />
             Tidy Map
           </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setTextMenuOpen((v) => !v)}
+              title="Scale text size by parts & subparts"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                textMenuOpen ? 'bg-[#1C1917] text-white' : 'text-[#57534E] hover:bg-[#F5F2EC]'
+              }`}
+            >
+              <Type className="w-3.5 h-3.5" />
+              Text
+            </button>
+            {textMenuOpen && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="animate-modal-pop absolute right-0 top-full mt-2 z-30 w-64 rounded-2xl bg-white border border-[#E6E0D6] shadow-2xl p-3 space-y-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#1C1917]">Text Size (Parts &amp; Subparts)</span>
+                  <button
+                    type="button"
+                    onClick={() => setTextMenuOpen(false)}
+                    className="p-0.5 rounded text-[#8A8279] hover:text-[#1C1917]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleApplyHierarchyTextSize}
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-[#B85D38]/10 border border-[#B85D38]/30 text-[#B85D38] font-medium hover:bg-[#B85D38]/15 text-left"
+                >
+                  Auto by Hierarchy (XL → L → M → S)
+                </button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleStepAllTextSize(-1)}
+                    className="py-1.5 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-[#1C1917] font-medium hover:border-[#B85D38]"
+                  >
+                    A- Decrease All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStepAllTextSize(1)}
+                    className="py-1.5 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-[#1C1917] font-medium hover:border-[#B85D38]"
+                  >
+                    A+ Increase All
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => handleSetAllTextSize(sz)}
+                      className="py-1 rounded-lg border border-[#E6E0D6] text-[11px] font-medium uppercase text-[#57534E] hover:border-[#B85D38] hover:text-[#1C1917]"
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
           <button
             onClick={handleShareImage}
             title="Share board as PNG image"
@@ -642,7 +744,10 @@ function ScratchBoardCanvas() {
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
         onConnect={onConnect}
-        onPaneClick={() => setLibraryOpen(false)}
+        onPaneClick={() => {
+          setLibraryOpen(false);
+          setTextMenuOpen(false);
+        }}
         onEdgeClick={(_, edge) => {
           const found = edges.find((e) => e.id === edge.id);
           if (found) setEditingEdge({ ...found });
@@ -741,6 +846,15 @@ function ScratchBoardCanvas() {
                   );
                 })}
               </div>
+              <label className="mt-2 flex items-center gap-2 text-[11px] text-[#57534E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={applyTextToSubparts}
+                  onChange={(e) => setApplyTextToSubparts(e.target.checked)}
+                  className="accent-[#B85D38]"
+                />
+                <span>Also apply text size to all subparts of this tile</span>
+              </label>
             </div>
 
             <div className="space-y-2.5">
@@ -820,10 +934,20 @@ function ScratchBoardCanvas() {
               </button>
               <button
                 onClick={() => {
+                  const subIds = applyTextToSubparts
+                    ? getScratchSubtreeIds(editingNode.id, nodes, edges)
+                    : null;
                   commit(
-                    nodes.map((n) => (n.id === editingNode.id ? editingNode : n)),
+                    nodes.map((n) => {
+                      if (n.id === editingNode.id) return editingNode;
+                      if (subIds && subIds.has(n.id)) {
+                        return { ...n, textSize: editingNode.textSize ?? 'md' };
+                      }
+                      return n;
+                    }),
                     edges
                   );
+                  setApplyTextToSubparts(false);
                   setEditingNode(null);
                 }}
                 className="px-4 py-1.5 rounded-xl bg-[#1C1917] text-white text-xs font-medium"
